@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 TASKS_DIR = Path(os.environ.get("TASKS_DIR_IN", "/tasks"))
-PORT = int(os.environ.get("APP_PORT", "8080"))
+PORT = int(os.environ.get("APP_PORT", "80"))
 SLUG_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-[A-Za-z0-9._-]+$")
 MAX_READ = 2 * 1024 * 1024
 

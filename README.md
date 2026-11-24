@@ -8,14 +8,14 @@ Layout expected: open tasks are folders directly in the tasks directory, done ta
 
 - `CONTAINER_NAME` container name
 - `TASKS_DIR` host path of the tasks directory (mounted read-only at `/tasks`)
-- `APP_PORT` port inside the container (default 8080)
+- `APP_PORT` port inside the container (default 80)
 
 ## Run
 
     docker compose up -d --build
 
-No ports are published. Reach it from a container on `proxy-network` at `http://tasks-dashboard:8080`, or test with:
+No ports are published. The gateway on `proxy-network` serves it with:
 
-    docker compose exec tasks-dashboard python -c "import urllib.request as u;print(u.urlopen('http://127.0.0.1:8080/healthz').read())"
+    set $backend http://tasks-dashboard:80;
 
 Pages: `/`, `/task/<slug>`, `/healthz`.
