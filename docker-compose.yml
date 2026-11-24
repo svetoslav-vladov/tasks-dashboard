@@ -1,0 +1,20 @@
+services:
+  tasks-dashboard:
+    build: .
+    container_name: ${CONTAINER_NAME}
+    restart: unless-stopped
+    environment:
+      APP_PORT: ${APP_PORT}
+    volumes:
+      - ${TASKS_DIR}:/tasks:ro
+    networks:
+      - tasks-dashboard-network
+      - proxy-network
+
+networks:
+  tasks-dashboard-network:
+    name: tasks-dashboard-network
+
+  proxy-network:
+    name: proxy-network
+    external: true
