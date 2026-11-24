@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0 - 2026-11-24
+- /open and /done list pages use the same compact table as the dashboard (full page width); old card view removed.
+
 ## 0.3.2 - 2026-11-24
 - Dashboard: Recently done sidebar now spans beside both the hero and the other-open table.
 

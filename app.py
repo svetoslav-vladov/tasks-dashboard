@@ -51,11 +51,6 @@ table.ot .badge{margin-left:0}
 .dash ul.rd{margin:0 0 10px;padding-left:1.2em;list-style:disc}
 .dash ul.rd li{margin:0 0 6px}
 .dash ul.rd small{color:var(--muted);font-size:.8rem;margin-left:4px}
-.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 12px;color:var(--fg)}
-.card:hover{border-color:var(--accent);text-decoration:none}
-.card .t{font-weight:600}
-.card .d{color:var(--muted);font-size:.85rem}
-.card ul{margin:.4em 0 .2em;padding-left:1.2em;color:var(--muted);font-size:.9rem}
 .bar{height:5px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok)}
 .prog{font-size:.8rem;color:var(--muted);margin-top:4px}
@@ -426,26 +421,6 @@ def page(title, body, refresh=False):
     )
 
 
-def card(slug, status):
-    base = TASKS_DIR if status == "open" else TASKS_DIR / "done"
-    src = read_text(base / slug / "PLAN.md") or ""
-    a = analyze(src, slug)
-    h = ['<a class="card" href="/task/%s">' % esc(slug)]
-    h.append('<div class="t">%s' % esc(a["title"]))
-    if status == "open" and a["waiting"]:
-        h.append('<span class="badge wait">waiting on user</span>')
-    h.append("</div>")
-    h.append('<div class="d">%s</div>' % esc(fmt_date(slug)))
-    if a["projects"]:
-        h.append("<ul>%s</ul>" % "".join("<li>%s</li>" % inline(p) for p in a["projects"]))
-    if a["total"]:
-        pct = int(100 * a["done"] / a["total"])
-        h.append('<div class="bar"><i style="width:%d%%"></i></div>' % pct)
-        h.append('<div class="prog">%d/%d</div>' % (a["done"], a["total"]))
-    h.append("</a>")
-    return "".join(h)
-
-
 def nav(active):
     n_open = len(list_dir(TASKS_DIR))
     n_done = len(list_dir(TASKS_DIR / "done"))
@@ -460,11 +435,6 @@ def nav(active):
     )
     return '<nav class="top"><div class="in">%s</div></nav>' % links
 
-
-def empty_or_cards(items, status):
-    if not items:
-        return '<p class="empty">Nothing here.</p>'
-    return "".join(card(s, status) for s in items)
 
 
 def load(slug, status):
@@ -503,26 +473,31 @@ def hero(slug):
     return "".join(h)
 
 
+def task_table(slugs, status):
+    h = ['<table class="ot"><thead><tr><th>Task</th><th>Date</th><th>Progress</th><th></th></tr></thead><tbody>']
+    for slug in slugs:
+        a = load(slug, status)
+        if a["total"]:
+            pct = int(100 * a["done"] / a["total"])
+            prog = '<div class="bar"><i style="width:%d%%"></i></div>%d/%d' % (pct, a["done"], a["total"])
+        else:
+            prog = "&ndash;"
+        badge = '<span class="badge wait">waiting</span>' if status == "open" and a["waiting"] else ""
+        h.append(
+            '<tr><td><a href="/task/%s">%s</a></td><td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
+            % (esc(slug), esc(a["title"]), esc(fmt_date(slug)), prog, badge)
+        )
+    h.append("</tbody></table>")
+    return "".join(h)
+
+
 def other_open(slugs, total_open):
     shown = slugs[:DASH_N - 1]
     h = ["<section><h2>Other open (%d)</h2>" % len(slugs)]
     if not slugs:
         h.append('<p class="empty">No other open tasks.</p>')
     else:
-        h.append('<table class="ot"><thead><tr><th>Task</th><th>Date</th><th>Progress</th><th></th></tr></thead><tbody>')
-        for slug in shown:
-            a = load(slug, "open")
-            if a["total"]:
-                pct = int(100 * a["done"] / a["total"])
-                prog = '<div class="bar"><i style="width:%d%%"></i></div>%d/%d' % (pct, a["done"], a["total"])
-            else:
-                prog = "&ndash;"
-            badge = '<span class="badge wait">waiting</span>' if a["waiting"] else ""
-            h.append(
-                '<tr><td><a href="/task/%s">%s</a></td><td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
-                % (esc(slug), esc(a["title"]), esc(fmt_date(slug)), prog, badge)
-            )
-        h.append("</tbody></table>")
+        h.append(task_table(shown, "open"))
         if len(slugs) > len(shown):
             h.append('<p class="more"><a href="/open">View all open (%d) &rarr;</a></p>' % total_open)
     h.append("</section>")
@@ -591,7 +566,7 @@ def list_page(status, query):
     cur = parse_page(query, pages)
     chunk = items[(cur - 1) * PER_PAGE:cur * PER_PAGE]
     h = [nav(status), "<header><h1>%s tasks (%d)</h1></header><main>" % (name, total)]
-    h.append('<div class="list">%s</div>' % empty_or_cards(chunk, status))
+    h.append(task_table(chunk, status) if chunk else '<p class="empty">Nothing here.</p>')
     if total:
         start = (cur - 1) * PER_PAGE + 1
         h.append(pager("/" + status, cur, pages, start, start + len(chunk) - 1, total))
