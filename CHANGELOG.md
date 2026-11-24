@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.4 - 2026-11-24
+- Hero cap: Latest open badge and date on the left, then the title.
+
 ## 0.6.3 - 2026-11-24
 - Hero: title moved into a full-width cap bar across the whole box (title, Latest open badge, date), body and progress panel below.
 

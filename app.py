@@ -31,6 +31,7 @@ h1{font-size:1.5rem;margin:.2em 0}
 .hero.empty-h .hc{border-top-color:var(--ok)}
 .hero .lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--bg);background:var(--accent);padding:2px 8px;border-radius:4px}
 .hero .d{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.hero .hc .d{white-space:nowrap;padding-right:12px;border-right:1px solid var(--line)}
 .hero .mdl{color:var(--model)}
 .hero .mdl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--model);margin-right:5px;vertical-align:1px}
 .hero h2{flex:1 1 auto;min-width:0;font-size:1.45rem;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
@@ -510,7 +511,7 @@ def load(slug, status):
 
 def hero(slug, last_done=None):
     if slug is None:
-        h = ['<section class="hero empty-h"><div class="hc"><h2>No open tasks</h2><span class="lbl">All clear</span></div><div class="hm">']
+        h = ['<section class="hero empty-h"><div class="hc"><span class="lbl">All clear</span><h2>No open tasks</h2></div><div class="hm">']
         if last_done:
             d = load(last_done, "done")
             h.append('<p class="last">Last finished: <a href="/task/%s">%s</a> &middot; %s</p>'
@@ -519,8 +520,8 @@ def hero(slug, last_done=None):
         return "".join(h)
     a = load(slug, "open")
     url = "/task/%s" % esc(slug)
-    h = ['<section class="hero"><div class="hc"><h2><a href="%s">%s</a></h2>' % (url, esc(a["title"]))]
-    h.append('<span class="lbl">Latest open</span><span class="d">%s</span></div><div class="hm">' % esc(fmt_date(slug)))
+    h = ['<section class="hero"><div class="hc"><span class="lbl">Latest open</span><span class="d">%s</span>' % esc(fmt_date(slug))]
+    h.append('<h2><a href="%s">%s</a></h2></div><div class="hm">' % (url, esc(a["title"])))
     sub = [inline(p) for p in a["projects"]]
     if a["model"]:
         sub.append('<span class="mdl" title="Model: %s">%s</span>' % (esc(a["model"]), esc(a["model"])))
