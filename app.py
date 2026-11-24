@@ -14,8 +14,8 @@ PER_PAGE = 20
 DASH_N = 10
 
 CSS = """
-:root{--bg:#f7f7f5;--fg:#1f2328;--muted:#656d76;--card:#fff;--line:#d8dce0;--accent:#2563eb;--ok:#1a7f37;--warn:#b54708;--warnbg:#fff4e0;--code:#eef0f2;--accentbg:#eef3fe}
-@media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--muted:#9aa3ad;--card:#1c1f24;--line:#2d3239;--accent:#7aa7ff;--ok:#4ac26b;--warn:#f0b35a;--warnbg:#3a2a10;--code:#262a31;--accentbg:#1a2333}}
+:root{--bg:#f7f7f5;--fg:#1f2328;--muted:#656d76;--card:#fff;--line:#d8dce0;--accent:#2563eb;--ok:#1a7f37;--warn:#b54708;--warnbg:#fff4e0;--code:#eef0f2;--accentbg:#eef3fe;--model:#6d28d9;--modelbg:#f3edff;--sess:#0f766e;--sessbg:#e6f6f4}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--muted:#9aa3ad;--card:#1c1f24;--line:#2d3239;--accent:#7aa7ff;--ok:#4ac26b;--warn:#f0b35a;--warnbg:#3a2a10;--code:#262a31;--accentbg:#1a2333;--model:#b69cff;--modelbg:#2a2140;--sess:#5eead4;--sessbg:#12302d}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
@@ -105,6 +105,22 @@ nav.top a.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:6
 .tag{display:inline-block;font-size:.7rem;padding:0 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted);vertical-align:middle;white-space:nowrap}
 .tag.wait{color:var(--warn);border-color:var(--warn);font-weight:600}
 .files{color:var(--muted);font-size:.9rem}
+.fld{display:inline-flex;align-items:stretch;max-width:100%;font-size:.78rem;line-height:1.4;border-radius:6px;border:1px solid currentColor;overflow:hidden;vertical-align:middle}
+.fld b{flex:none;white-space:nowrap;text-transform:uppercase;letter-spacing:.05em;font-size:.68em;font-weight:800;padding:2px 7px;display:inline-flex;align-items:center;background:rgba(127,127,127,.18)}
+.fld span.v{padding:2px 8px;font-weight:500;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fld.model{color:var(--model);background:var(--modelbg)}
+.fld.sess{color:var(--sess);background:var(--sessbg)}
+.fld.lg{font-size:.9rem;border-radius:8px}
+.fld.lg b{padding:4px 10px}
+.fld.lg span.v{padding:4px 12px;max-width:520px}
+.fld.none{color:var(--muted);background:none;border-style:dashed;font-weight:400}
+.fld.sm{font-size:.72rem}
+.fields{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.dim{color:var(--muted)}
+.rd .fld{margin-top:2px}
+table.ot td .fld{max-width:200px}
+table.ot td .fld span.v{max-width:150px}
+table.ot td .sub{display:block;margin-top:2px}
 footer{max-width:1100px;margin:24px auto;padding:0 16px;color:var(--muted);font-size:.8rem}
 """
 
@@ -162,6 +178,8 @@ LIST_RE = re.compile(r"^(\s*)([-*]|\d+[.)])\s+(.*)$")
 SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 FENCE_RE = re.compile(r"^\s*```")
 CB_RE = re.compile(r"^\[([ xX])\]\s+(.*)$")
+MODEL_RE = re.compile(r"^\s*Model\s*:\s*(.+)$", re.I)
+SESSION_RE = re.compile(r"^\s*Session(?:\s+name)?\s*:\s*(.+)$", re.I)
 
 
 def split_row(line):
@@ -319,6 +337,8 @@ def analyze(src, slug):
     in_projects = False
     section = ""
     pending = []
+    model = None
+    session = None
     for idx, line in enumerate(lines):
         if FENCE_RE.match(line):
             in_fence = not in_fence
@@ -335,6 +355,15 @@ def analyze(src, slug):
             in_projects = hm.group(2).strip().lower() == "projects touched"
             status_col = None
             continue
+        if "|" not in line and not LIST_RE.match(line):
+            mm = MODEL_RE.match(line) if model is None else None
+            if mm:
+                model = mm.group(1).strip()[:300]
+                continue
+            sm = SESSION_RE.match(line) if session is None else None
+            if sm:
+                session = sm.group(1).strip()[:300]
+                continue
         if line.strip().lower().startswith("projects:") and not projects:
             projects = [p.strip() for p in line.split(":", 1)[1].split(",") if p.strip()]
             continue
@@ -376,6 +405,8 @@ def analyze(src, slug):
         "total": total,
         "projects": projects,
         "pending": pending,
+        "model": model or None,
+        "session": session or None,
         "waiting": "waiting on user" in src.lower(),
     }
 
@@ -449,6 +480,22 @@ def nav(active):
 
 
 
+FIELDS = {
+    "model": ("model", "Model"),
+    "session": ("sess", "Session name"),
+}
+
+
+def field_pill(which, value, extra=""):
+    cls, label = FIELDS[which]
+    return '<span class="fld %s%s" title="%s"><b>%s</b><span class="v">%s</span></span>' % (
+        cls, extra, esc(label + ": " + value), esc(label if extra != " sm" else label.split()[0]), esc(value))
+
+
+def fields_html(a, which=("model", "session"), extra=""):
+    return "".join(field_pill(w, a[w], extra) for w in which if a.get(w))
+
+
 def load(slug, status):
     base = TASKS_DIR if status == "open" else TASKS_DIR / "done"
     return analyze(read_text(base / slug / "PLAN.md") or "", slug)
@@ -468,6 +515,7 @@ def hero(slug, last_done=None):
     url = "/task/%s" % esc(slug)
     h = ['<section class="hero"><div class="hm">']
     h.append('<div class="top"><span class="lbl">Latest open</span><span class="d">%s</span>' % esc(fmt_date(slug)))
+    h.append(fields_html(a))
     if a["waiting"]:
         h.append('<span class="badge wait">waiting on user</span>')
     h.append("</div>")
@@ -498,7 +546,7 @@ def hero(slug, last_done=None):
 
 
 def task_table(slugs, status):
-    h = ['<table class="ot"><thead><tr><th>Task</th><th>Date</th><th>Progress</th><th></th></tr></thead><tbody>']
+    h = ['<table class="ot"><thead><tr><th>Task</th><th>Model</th><th>Date</th><th>Progress</th><th></th></tr></thead><tbody>']
     for slug in slugs:
         a = load(slug, status)
         if a["total"]:
@@ -507,9 +555,13 @@ def task_table(slugs, status):
         else:
             prog = "&ndash;"
         badge = '<span class="badge wait">waiting</span>' if status == "open" and a["waiting"] else ""
+        sess = ""
+        if status == "done" and a["session"]:
+            sess = '<span class="sub">%s</span>' % field_pill("session", a["session"], " sm")
+        mdl = field_pill("model", a["model"], " sm") if a["model"] else '<span class="dim">&ndash;</span>'
         h.append(
-            '<tr><td><a href="/task/%s">%s</a></td><td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
-            % (esc(slug), esc(a["title"]), esc(fmt_date(slug)), prog, badge)
+            '<tr><td><a href="/task/%s">%s</a>%s</td><td>%s</td><td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
+            % (esc(slug), esc(a["title"]), sess, mdl, esc(fmt_date(slug)), prog, badge)
         )
     h.append("</tbody></table>")
     return "".join(h)
@@ -534,7 +586,8 @@ def recent_done(slugs, total_done):
         h.append('<ul class="rd">')
         for slug in slugs[:5]:
             a = load(slug, "done")
-            h.append('<li><a href="/task/%s">%s</a><small>%s</small></li>' % (esc(slug), esc(a["title"]), esc(fmt_date(slug))))
+            sess = "<br>" + field_pill("session", a["session"], " sm") if a["session"] else ""
+            h.append('<li><a href="/task/%s">%s</a><small>%s</small>%s</li>' % (esc(slug), esc(a["title"]), esc(fmt_date(slug)), sess))
         h.append("</ul>")
         h.append('<p class="more"><a href="/done">View all done (%d) &rarr;</a></p>' % total_done)
     h.append("</aside>")
@@ -635,7 +688,13 @@ def task_page(slug):
     a = analyze(src or "", slug)
     badge = '<span class="badge%s">%s</span>' % (" done" if status == "done" else "", "Done" if status == "done" else "Open")
     h = [nav(status), "<header><h1>%s %s</h1>" % (esc(a["title"]), badge)]
-    h.append('<div class="files">%s &middot; %s</div></header><main>' % (esc(slug), esc(fmt_date(slug))))
+    h.append('<div class="files">%s &middot; %s</div>' % (esc(slug), esc(fmt_date(slug))))
+    strip = [field_pill("model", a["model"], " lg") if a["model"] else '<span class="fld none lg"><b>Model</b><span class="v">not set</span></span>']
+    if a["session"]:
+        strip.append(field_pill("session", a["session"], " lg"))
+    elif status == "done":
+        strip.append('<span class="fld none lg"><b>Session name</b><span class="v">not set</span></span>')
+    h.append('<div class="fields">%s</div></header><main>' % "".join(strip))
     if src is None:
         h.append('<p class="empty">No PLAN.md in this folder.</p>')
     else:

@@ -65,6 +65,8 @@ Task folders are named `<YYYY-MM-DD>-<HHMMSS>-<slug>` and contain `PLAN.md`. Ope
 - **Progress**: checkboxes (`- [x]` / `- [ ]`) plus rows of any table with a `Status` column. A status that starts with `done` (e.g. `done (user: ok)`) counts as done.
 - **Not done**: unchecked items and table rows whose status is not done, grouped by `##` section.
 - **Waiting badge**: shown on open tasks whose plan contains "waiting on user".
+- **Model**: a `Model: Opus 5.5 (claude-opus-5-5)` line (first one, plain paragraph, outside code blocks, lists and tables); shown as a violet pill. Optional.
+- **Session name**: a `Session name: project: task` line (usually added when the task is done); shown as a teal pill. Optional.
 
 The built-in Markdown renderer supports headings, paragraphs, lists (one nesting level), checkboxes, tables, fenced code, inline code, bold, italic, links (http/https/relative only) and horizontal rules. All file content is HTML-escaped.
 

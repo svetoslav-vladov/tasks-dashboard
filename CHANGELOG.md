@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0 - 2026-11-24
+- Plan fields: `Model:` and `Session name:` lines are parsed and shown as violet (model) and teal (session) pills: field strip on the task page, model pill in the hero, Model column in task tables (session under the title in done tables), session name in Recently done.
+
 ## 0.5.1 - 2026-11-24
 - Empty state: hero shows "All clear / No open tasks" with a link to the last finished task; "Other open" section hidden when there are no other open tasks.
 
