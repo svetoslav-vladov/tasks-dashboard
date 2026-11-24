@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-11-24
+- Dashboard table width fix: compact table that no longer overflows the page.
+- Table cells show the value only (no field label), model names are shortened (`Sonnet 5.5` instead of the full id), columns are separated.
+- Subtask groups: a folder `<parent folder>__<step>-<slug>` is grouped under its parent with an "N subtasks" counter and progress; the parent page lists its subtasks, a subtask page links back; a done subtask of an open parent stays in the done list with a `subtask` badge; subtasks without a parent show an `orphan` badge.
+- README and About page describe subtasks.
+
 ## 0.8.0 - 2026-11-24
 - Type and Mode header lines of a PLAN.md are read and shown as badges and table columns.
 - Mode badge shows the first word (interactive, normal, autonomous); autonomous is highlighted.

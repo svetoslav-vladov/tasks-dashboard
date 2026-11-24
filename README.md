@@ -43,6 +43,15 @@ Set `TASKS_DIR` in `.env` to your tasks folder, then run `docker compose up -d -
 - **Not done**: unchecked items and table rows whose status is not done, grouped by `##` section.
 - **Waiting on user**: open tasks whose plan contains the text "waiting on user" get a waiting badge, so open questions for the user stand out.
 
+### Subtasks
+
+A task can be split into subtasks, each its own folder with its own `PLAN.md`. Name a subtask `<parent folder>__<step>-<slug>`, for example `2026-02-20-101500-my-task__w1.1-parser`. It belongs to the task folder with exactly the name before `__`, whether that parent is open or done.
+
+- **Lists**: subtasks do not get their own rows. The parent's row shows a collapsible "N subtasks · M done" counter that lists each subtask with its open, done or waiting badge and its progress.
+- **Done before the parent**: a finished subtask whose parent is still open appears in the done list on its own, with a `subtask` badge. Once the parent is done too, it is grouped under the parent.
+- **Pages**: the parent's page has a Subtasks section; a subtask's page links back with "Subtask of ...".
+- **Orphans**: a subtask whose parent folder does not exist is shown as a normal row with an `orphan` badge.
+
 The built-in Markdown renderer supports headings, paragraphs, lists (one nesting level), checkboxes, tables, fenced code, inline code, bold, italic, links (http/https/relative only) and horizontal rules. All file content is HTML-escaped.
 
 ## Configuration
