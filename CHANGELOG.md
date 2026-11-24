@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.5 - 2026-11-24
+- Hero cap: title on top, Latest open badge + date on a line under it.
+
 ## 0.6.4 - 2026-11-24
 - Hero cap: Latest open badge and date on the left, then the title.
 
