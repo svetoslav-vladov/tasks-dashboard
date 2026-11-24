@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2 - 2026-11-24
+- README rewritten: access (internal, no auth, gateway restricted to local/VPN IPs), requirements, setup, config table, updating, pages, parsing rules, limitations.
+
 ## 0.4.1 - 2026-11-24
 - Compact hero (about half height): label+date line, projects/progress/link on one row, pending items as wrapping pills.
 
