@@ -36,6 +36,8 @@ Set `TASKS_DIR` in `.env` to your tasks folder, then run `docker compose up -d -
 - **Date**: taken from the folder name.
 - **Model**: a `Model: Opus 5.5 (claude-opus-5-5)` line (first one, plain paragraph, outside code blocks, lists and tables). Optional.
 - **Session name**: a `Session name: project: task` line, usually added when the task is done. Optional. Shown in a Session column on the done list, and click-to-copy wherever it appears.
+- **Type**: a `Type: feature` line (for example research, feature, fix), same rules as Model. Optional. Shown lowercase as a badge and in its own column.
+- **Mode**: a `Mode: interactive`, `Mode: normal` or `Mode: autonomous (confirmed 2026-02-20)` line, same rules as Model. Optional. The badge shows only the first word; the full value is kept as its tooltip. Put each header line (Model, Type, Mode) on its own line with a blank line between them, otherwise they merge into one paragraph. Old plans without these lines show `–`.
 - **Projects**: bullets under `## Projects touched`, or a `Projects: a, b` line.
 - **Task list with statuses**: checkboxes (`- [x]` / `- [ ]`) and rows of any table with a `Status` column. A status that starts with `done` (for example `done (user: ok)`) counts as done. These drive the progress bar.
 - **Not done**: unchecked items and table rows whose status is not done, grouped by `##` section.

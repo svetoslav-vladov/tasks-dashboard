@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-11-24
+- Type and Mode header lines of a PLAN.md are read and shown as badges and table columns.
+- Mode badge shows the first word (interactive, normal, autonomous); autonomous is highlighted.
+- Hero, open tasks list and task page header show the new fields; old plans show `–`.
+- Example tasks updated with Type and Mode lines; README and About page describe them.
+
 ## 0.7.1 - 2026-11-24
 - Done list: session name moved from under the task title to its own Session column.
 - Session names are click-to-copy everywhere (tiny inline script, no external assets).

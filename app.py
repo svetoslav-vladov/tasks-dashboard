@@ -785,7 +785,7 @@ def about_page():
         "The dashboard never writes to it.</p>"
         "<p><strong>Adding tasks:</strong> create a folder named <code>YYYY-MM-DD-HHMMSS-task-slug</code> with a "
         "<code>PLAN.md</code> inside. See <code>example/tasks/</code> in the repository for sample plans and the "
-        "supported format (Model line, Session name, task statuses, open questions).</p>"
+        "supported format (Model, Type, Mode and Session name lines, task statuses, open questions).</p>"
         "<p><strong>Tasks path in this container:</strong> <code>%s</code><br>"
         "<strong>Tasks found:</strong> %d open, %d done</p>"
         "</div></main>"
