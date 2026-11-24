@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.2 - 2026-11-24
+- Hero: task title is now the head of the box; badge + date line below it.
+
 ## 0.6.1 - 2026-11-24
 - Calmer hero: header is only the Latest open badge + date, larger title; projects and model as one muted line; not-done items as a quiet two-column dot list (max 4); waiting note moved to the progress panel; no pills or chips in the hero.
 

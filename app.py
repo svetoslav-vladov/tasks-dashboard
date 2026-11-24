@@ -27,12 +27,12 @@ h1{font-size:1.5rem;margin:.2em 0}
 .hero.empty-h{grid-template-columns:1fr;background:var(--card)}
 .hero.empty-h p.last{margin:0;font-size:.88rem;color:var(--muted)}
 .hero.empty-h .lbl{background:var(--ok)}
-.hero .top{display:flex;align-items:center;gap:10px}
+.hero .top{display:flex;align-items:center;gap:10px;margin:0 0 .3em}
 .hero .lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--bg);background:var(--accent);padding:2px 8px;border-radius:4px}
 .hero .d{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .hero .mdl{color:var(--model)}
 .hero .mdl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--model);margin-right:5px;vertical-align:1px}
-.hero h2{font-size:1.55rem;line-height:1.2;margin:.3em 0 .2em;font-weight:700;letter-spacing:-.01em}
+.hero h2{font-size:1.55rem;line-height:1.2;margin:0 0 .35em;font-weight:700;letter-spacing:-.01em}
 .hero h2 a{color:var(--fg)}
 .hero h2 a:hover{color:var(--accent);text-decoration:none}
 .hero .prj{font-size:.82rem;color:var(--muted)}
@@ -509,8 +509,8 @@ def load(slug, status):
 
 def hero(slug, last_done=None):
     if slug is None:
-        h = ['<section class="hero empty-h"><div class="hm"><div class="top"><span class="lbl">All clear</span></div>']
-        h.append("<h2>No open tasks</h2>")
+        h = ['<section class="hero empty-h"><div class="hm"><h2>No open tasks</h2>']
+        h.append('<div class="top"><span class="lbl">All clear</span></div>')
         if last_done:
             d = load(last_done, "done")
             h.append('<p class="last">Last finished: <a href="/task/%s">%s</a> &middot; %s</p>'
@@ -519,9 +519,8 @@ def hero(slug, last_done=None):
         return "".join(h)
     a = load(slug, "open")
     url = "/task/%s" % esc(slug)
-    h = ['<section class="hero"><div class="hm"><div class="top"><span class="lbl">Latest open</span><span class="d">%s</span></div>'
-         % esc(fmt_date(slug))]
-    h.append('<h2><a href="%s">%s</a></h2>' % (url, esc(a["title"])))
+    h = ['<section class="hero"><div class="hm"><h2><a href="%s">%s</a></h2>' % (url, esc(a["title"]))]
+    h.append('<div class="top"><span class="lbl">Latest open</span><span class="d">%s</span></div>' % esc(fmt_date(slug)))
     sub = [inline(p) for p in a["projects"]]
     if a["model"]:
         sub.append('<span class="mdl" title="Model: %s">%s</span>' % (esc(a["model"]), esc(a["model"])))
