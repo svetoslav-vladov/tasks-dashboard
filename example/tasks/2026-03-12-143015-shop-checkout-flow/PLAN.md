@@ -1,6 +1,10 @@
 # Shop: redesign the checkout flow
 Model: Opus 5.5 (claude-opus-5-5)
 
+Type: feature
+
+Mode: interactive
+
 Projects: acme-shop, acme-shop-api
 
 ## Goal
