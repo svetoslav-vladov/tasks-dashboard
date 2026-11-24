@@ -61,6 +61,10 @@ table.ot{width:100%;border-collapse:collapse;background:var(--card);border:1px s
 table.ot th{text-align:left;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 10px;border-bottom:1px solid var(--line)}
 table.ot td{padding:5px 10px;border-bottom:1px solid var(--line);font-size:.9rem;vertical-align:middle}
 table.ot tr:last-child td{border-bottom:0}
+table.ot td+td,table.ot th+th{border-left:1px solid var(--line)}
+.dash .mainc{min-width:0}
+.tw{overflow-x:auto;max-width:100%}
+.tm-in{display:inline-flex;flex-wrap:wrap;gap:2px 4px;margin-left:4px;vertical-align:middle}
 table.ot tbody tr:hover{background:var(--code)}
 table.ot td.dt{color:var(--muted);white-space:nowrap}
 table.ot td.pg{white-space:nowrap;color:var(--muted);font-size:.8rem}
@@ -533,20 +537,28 @@ FIELDS = {
 }
 
 
-def field_pill(which, value, extra=""):
+def short_model(value):
+    # "Sonnet 5.5 (claude-sonnet-5-5)" -> "Sonnet 5.5"; several models: shorten each
+    return re.sub(r"\s*\([^()]*\)\s*(?=$|,|→)", "", value).strip() or value
+
+
+def field_pill(which, value, extra="", bare=False):
     cls, label = FIELDS[which]
     full = value
+    if bare and which == "model":
+        value = short_model(value)
     if which in ("type", "mode"):
         value = value.lower()
         if which == "mode":
             value = (value.split() or [value])[0]
             if value == "autonomous":
                 extra = " auto" + extra
+    lab = "" if bare else "<b>%s</b>" % esc(label if extra != " sm" else label.split()[0])
     if which == "session":
-        return '<button type="button" class="fld %s%s copy" data-copy="%s" title="%s"><b>%s</b><span class="v">%s</span></button>' % (
-            cls, extra, esc(value), esc(label + ": " + value + " (click to copy)"), esc(label if extra != " sm" else label.split()[0]), esc(value))
-    return '<span class="fld %s%s" title="%s"><b>%s</b><span class="v">%s</span></span>' % (
-        cls, extra, esc(label + ": " + full), esc(label if extra != " sm" else label.split()[0]), esc(value))
+        return '<button type="button" class="fld %s%s copy" data-copy="%s" title="%s">%s<span class="v">%s</span></button>' % (
+            cls, extra, esc(value), esc(label + ": " + value + " (click to copy)"), lab, esc(value))
+    return '<span class="fld %s%s" title="%s">%s<span class="v">%s</span></span>' % (
+        cls, extra, esc(label + ": " + full), lab, esc(value))
 
 
 def fields_html(a, which=("model", "session"), extra=""):
@@ -603,9 +615,10 @@ def hero(slug, last_done=None):
     h.append('<span class="go">Open task &rarr;</span></a></section>')
     return "".join(h)
 
-def task_table(slugs, status):
+def task_table(slugs, status, compact=False):
     done = status == "done"
-    h = ['<table class="ot"><thead><tr><th>Task</th><th>Model</th><th class="tm">Type</th><th class="tm">Mode</th>%s<th>Date</th><th>Progress</th><th></th></tr></thead><tbody>' % ("<th>Session</th>" if done else "")]
+    tmh = "" if compact else '<th class="tm">Type</th><th class="tm">Mode</th>'
+    h = ['<div class="tw"><table class="ot"><thead><tr><th>Task</th><th>Model</th>%s%s<th>Date</th><th>Progress</th><th></th></tr></thead><tbody>' % (tmh, "<th>Session</th>" if done else "")]
     for slug in slugs:
         a = load(slug, status)
         if a["total"]:
@@ -616,15 +629,21 @@ def task_table(slugs, status):
         badge = '<span class="badge wait">waiting</span>' if status == "open" and a["waiting"] else ""
         sess = ""
         if done:
-            sess = "<td>%s</td>" % (field_pill("session", a["session"], " sm") if a["session"] else '<span class="dim">&ndash;</span>')
-        mdl = field_pill("model", a["model"], " sm") if a["model"] else '<span class="dim">&ndash;</span>'
+            sess = "<td>%s</td>" % (field_pill("session", a["session"], " sm", True) if a["session"] else '<span class="dim">&ndash;</span>')
+        mdl = field_pill("model", a["model"], " sm", True) if a["model"] else '<span class="dim">&ndash;</span>'
+        inl = ""
         for w in ("type", "mode"):
-            mdl += '</td><td class="tm">' + (field_pill(w, a[w], " sm") if a[w] else '<span class="dim">&ndash;</span>')
+            if compact:
+                inl += field_pill(w, a[w], " sm", True) if a[w] else ""
+            else:
+                mdl += '</td><td class="tm">' + (field_pill(w, a[w], " sm", True) if a[w] else '<span class="dim">&ndash;</span>')
+        if inl:
+            inl = ' <span class="tm-in">%s</span>' % inl
         h.append(
-            '<tr><td><a href="/task/%s">%s</a></td><td>%s</td>%s<td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
-            % (esc(slug), esc(a["title"]), mdl, sess, esc(fmt_date(slug)), prog, badge)
+            '<tr><td><a href="/task/%s">%s</a>%s</td><td>%s</td>%s<td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
+            % (esc(slug), esc(a["title"]), inl, mdl, sess, esc(fmt_date(slug)), prog, badge)
         )
-    h.append("</tbody></table>")
+    h.append("</tbody></table></div>")
     return "".join(h)
 
 
@@ -632,7 +651,7 @@ def other_open(slugs, total_open):
     if not slugs:
         return ""
     shown = slugs[:DASH_N - 1]
-    h = ["<section><h2>Other open (%d)</h2>" % len(slugs), task_table(shown, "open")]
+    h = ["<section><h2>Other open (%d)</h2>" % len(slugs), task_table(shown, "open", compact=True)]
     if len(slugs) > len(shown):
         h.append('<p class="more"><a href="/open">View all open (%d) &rarr;</a></p>' % total_open)
     h.append("</section>")
