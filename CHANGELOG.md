@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 - 2026-11-24
+- Dashboard: Recently done sidebar now spans beside both the hero and the other-open table.
+
 ## 0.3.1 - 2026-11-24
 - Hero tint uses a fixed --accentbg colour instead of color-mix() (works in older browsers).
 

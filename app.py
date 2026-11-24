@@ -36,7 +36,8 @@ h1{font-size:1.5rem;margin:.2em 0}
 .hero .morep{color:var(--muted);font-size:.85rem;margin:0}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
-.dash h2{font-size:1.1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:.4em 0 .5em}
+.dash>aside{margin-top:12px}
+.dash section:not(.hero)>h2,.dash aside>h2{font-size:1.1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:.4em 0 .5em}
 table.ot{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 table.ot th{text-align:left;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 10px;border-bottom:1px solid var(--line)}
 table.ot td{padding:5px 10px;border-bottom:1px solid var(--line);font-size:.9rem;vertical-align:middle}
@@ -547,8 +548,8 @@ def index_page():
     open_t = list_dir(TASKS_DIR)
     done_t = list_dir(TASKS_DIR / "done")
     body = nav("dashboard") + "<header><h1>Tasks</h1></header><main>"
-    body += hero(open_t[0] if open_t else None)
-    body += '<div class="dash">%s%s</div></main>' % (other_open(open_t[1:], len(open_t)), recent_done(done_t, len(done_t)))
+    left = hero(open_t[0] if open_t else None) + other_open(open_t[1:], len(open_t))
+    body += '<div class="dash"><div class="mainc">%s</div>%s</div></main>' % (left, recent_done(done_t, len(done_t)))
     return page("Tasks", body, refresh=True)
 
 
