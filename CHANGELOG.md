@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 - 2026-11-24
+- Compact hero (about half height): label+date line, projects/progress/link on one row, pending items as wrapping pills.
+
 ## 0.4.0 - 2026-11-24
 - /open and /done list pages use the same compact table as the dashboard (full page width); old card view removed.
 

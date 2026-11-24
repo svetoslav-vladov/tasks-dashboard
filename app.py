@@ -22,18 +22,18 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header,main{max-width:1100px;margin:0 auto;padding:0 16px}
 header{padding-top:20px;padding-bottom:4px}
 h1{font-size:1.5rem;margin:.2em 0}
-.hero{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:20px 24px;margin:12px 0 20px;background-image:linear-gradient(90deg,var(--accentbg),var(--card) 60%)}
+.hero{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:10px 16px;margin:12px 0 16px;background-image:linear-gradient(90deg,var(--accentbg),var(--card) 60%)}
 .hero.muted{border-left-color:var(--line);background-image:none;color:var(--muted)}
-.hero .lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.hero h2{font-size:1.6rem;line-height:1.25;margin:.15em 0 .2em}
-.hero .d{color:var(--muted);font-size:.9rem}
-.hero .chips{margin:.6em 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.hero .lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hero h2{font-size:1.25rem;line-height:1.25;margin:.1em 0 .3em}
+.hero .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.85rem}
 .chip{display:inline-block;font-size:.8rem;padding:1px 10px;border-radius:10px;background:var(--code);border:1px solid var(--line)}
-.hero .bar{height:8px;max-width:420px}
-.hero .go{display:inline-block;margin-top:12px;font-weight:600}
-.hero ul.nd{list-style:none;margin:10px 0 0;padding:0}
-.hero ul.nd li{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:4px 8px;margin:0 0 6px;font-size:.9rem}
-.hero .morep{color:var(--muted);font-size:.85rem;margin:0}
+.hero .pgw{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.hero .bar{display:inline-block;width:120px;height:6px;margin:0 6px 0 0;vertical-align:middle}
+.hero .go{margin-left:auto;font-weight:600}
+.hero ul.nd{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hero ul.nd li{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:2px 8px;font-size:.82rem}
+.hero ul.nd li.more{background:none;border-left:0;color:var(--muted)}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
 .dash>aside{margin-top:12px}
@@ -446,17 +446,16 @@ def hero(slug):
     if slug is None:
         return '<section class="hero muted"><div class="lbl">Latest open</div><p>No open tasks</p></section>'
     a = load(slug, "open")
-    h = ['<section class="hero"><div class="lbl">Latest open</div>']
+    h = ['<section class="hero"><div class="lbl">Latest open &middot; %s</div>' % esc(fmt_date(slug))]
     h.append('<h2><a href="/task/%s">%s</a>' % (esc(slug), esc(a["title"])))
     if a["waiting"]:
         h.append('<span class="badge wait">waiting on user</span>')
-    h.append("</h2>")
-    h.append('<div class="d">%s</div>' % esc(fmt_date(slug)))
-    if a["projects"]:
-        h.append('<div class="chips">%s</div>' % "".join('<span class="chip">%s</span>' % inline(p) for p in a["projects"]))
+    h.append("</h2><div class=\"meta\">")
+    h += ['<span class="chip">%s</span>' % inline(p) for p in a["projects"]]
     if a["total"]:
         pct = int(100 * a["done"] / a["total"])
-        h.append('<div class="bar"><i style="width:%d%%"></i></div><div class="prog">%d/%d</div>' % (pct, a["done"], a["total"]))
+        h.append('<span class="pgw"><span class="bar"><i style="width:%d%%"></i></span>%d/%d</span>' % (pct, a["done"], a["total"]))
+    h.append('<a class="go" href="/task/%s">Open task &rarr;</a></div>' % esc(slug))
     pend = a["pending"]
     if pend:
         h.append('<ul class="nd">')
@@ -466,10 +465,10 @@ def hero(slug):
                 wait = it["status"].lower().startswith("waiting")
                 tag = ' <span class="tag%s">%s</span>' % (" wait" if wait else "", esc(it["status"]))
             h.append("<li>%s%s</li>" % (inline(it["text"]), tag))
-        h.append("</ul>")
         if len(pend) > 5:
-            h.append('<p class="morep">+ %d more</p>' % (len(pend) - 5))
-    h.append('<a class="go" href="/task/%s">Open task &rarr;</a></section>' % esc(slug))
+            h.append('<li class="more">+ %d more</li>' % (len(pend) - 5))
+        h.append("</ul>")
+    h.append("</section>")
     return "".join(h)
 
 
