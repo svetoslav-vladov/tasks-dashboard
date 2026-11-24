@@ -5,6 +5,8 @@ services:
     restart: unless-stopped
     environment:
       APP_PORT: ${APP_PORT}
+    ports:
+      - ${BIND_ADDR}:${HOST_PORT}:${APP_PORT}
     volumes:
       - ${TASKS_DIR}:/tasks:ro
     networks:

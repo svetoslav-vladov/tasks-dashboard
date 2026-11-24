@@ -1,50 +1,72 @@
 # tasks-dashboard
 
-Internal, read-only web dashboard for the workspace task plans (`/workspace/tasks`). It shows open and done tasks and renders each task's `PLAN.md`, highlighting what is not done yet.
+Tasks Dashboard is a small, read-only web dashboard for task plans kept as Markdown files. Each task is a folder containing a `PLAN.md`; open tasks sit directly in the tasks folder, finished tasks are moved into its `done/` subfolder. The dashboard lists open and done tasks, renders each `PLAN.md`, and highlights what is not done yet. It reads the folder set by `TASKS_DIR`, mounted read-only, and never writes to it.
 
-Single file (`app.py`), Python standard library only: no pip packages, no JavaScript, no external assets.
+Single file (`app.py`), Python standard library only: no pip packages, no JavaScript, no external assets. An About page is available at `/about`.
 
-## Access
+The app has no authentication of its own. By default the port is bound to `127.0.0.1` only; think before binding it to other interfaces.
 
-Internal tool. The app has **no authentication** of its own:
+## Quick start
 
-- No ports are published; the container is only reachable on Docker networks.
-- The gateway on `proxy-network` serves it and restricts access to local network and VPN IPs.
-- The tasks directory is mounted read-only and the app never writes anything.
-
-Do not publish a port or add a gateway host for it without the same IP restriction.
-
-## Requirements
-
-- Docker with Compose v2
-- External Docker network `proxy-network` (shared with the gateway)
-- Host path of the tasks directory
-
-## Setup
-
+    git clone <repository-url> tasks-dashboard
+    cd tasks-dashboard
     cp .env.example .env
     docker compose up -d --build
 
-Gateway backend:
+Then open http://localhost:8080.
 
-    set $backend http://tasks-dashboard:80;
+The default `.env.example` points `TASKS_DIR` to the bundled `example/tasks/` sample data, so the dashboard shows something right away.
 
-## Configuration (.env)
+Note: `docker-compose.yml` references an external Docker network `proxy-network`. If it does not exist on your machine, either create it with `docker network create proxy-network` or remove those lines (see "Optional: reverse-proxy network").
+
+## Using your own tasks
+
+Set `TASKS_DIR` in `.env` to your tasks folder, then run `docker compose up -d --build` again.
+
+- Each task is a folder named `YYYY-MM-DD-HHMMSS-task-slug` containing a `PLAN.md`.
+- Open tasks are folders directly in the tasks folder.
+- Finished tasks are moved into the `done/` subfolder.
+- Other folders and symlinks are ignored.
+
+## PLAN.md format
+
+`example/tasks/` contains sample plans and is the reference for the format. The dashboard reads:
+
+- **Title**: first `# ` heading (falls back to the folder name).
+- **Date**: taken from the folder name.
+- **Model**: a `Model: Opus 5.5 (claude-opus-5-5)` line (first one, plain paragraph, outside code blocks, lists and tables). Optional.
+- **Session name**: a `Session name: project: task` line, usually added when the task is done. Optional.
+- **Projects**: bullets under `## Projects touched`, or a `Projects: a, b` line.
+- **Task list with statuses**: checkboxes (`- [x]` / `- [ ]`) and rows of any table with a `Status` column. A status that starts with `done` (for example `done (user: ok)`) counts as done. These drive the progress bar.
+- **Not done**: unchecked items and table rows whose status is not done, grouped by `##` section.
+- **Waiting on user**: open tasks whose plan contains the text "waiting on user" get a waiting badge, so open questions for the user stand out.
+
+The built-in Markdown renderer supports headings, paragraphs, lists (one nesting level), checkboxes, tables, fenced code, inline code, bold, italic, links (http/https/relative only) and horizontal rules. All file content is HTML-escaped.
+
+## Configuration
+
+Set in `.env` (see `.env.example`).
 
 | Key | Default | Description |
 |---|---|---|
 | `CONTAINER_NAME` | `tasks-dashboard` | Container name, also the hostname on the Docker networks |
-| `TASKS_DIR` | `/mnt/SmallSSD/webdockers/DevEnv/workspace/tasks` | Host path of the tasks directory, mounted read-only at `/tasks` |
+| `TASKS_DIR` | `./example/tasks` | Host path of the tasks folder, mounted read-only at `/tasks` |
+| `BIND_ADDR` | `127.0.0.1` | Host address the port is published on. `127.0.0.1` = local machine only; `0.0.0.0` = all interfaces |
+| `HOST_PORT` | `8080` | Port on the host |
 | `APP_PORT` | `80` | Port the app listens on inside the container |
 
-Networks: `tasks-dashboard-network` (created by Compose) and `proxy-network` (external).
+## Optional: reverse-proxy network
 
-## Updating
+The external `proxy-network` in `docker-compose.yml` is the author's own setup: a reverse proxy such as nginx on that network reaches the container as `tasks-dashboard:80`. It is not required. Either:
 
-- Task plans are read fresh on every request; changes show up on the next page load (pages auto-refresh every 30 s).
-- Changes to `app.py` need a rebuild: `docker compose up -d --build`.
+- create it: `docker network create proxy-network`, or
+- remove the `proxy-network` entry from the service's `networks` list and the `proxy-network` block under `networks:` in `docker-compose.yml`.
 
-Health check: `GET /healthz` returns `ok` (also used by the image `HEALTHCHECK`).
+Then use http://localhost:8080. If you use your own proxy, point it at `tasks-dashboard:<APP_PORT>` on a network shared with the container.
+
+## Running without Docker
+
+    TASKS_DIR_IN=./example/tasks APP_PORT=8080 python3 app.py
 
 ## Pages
 
@@ -53,25 +75,16 @@ Health check: `GET /healthz` returns `ok` (also used by the image `HEALTHCHECK`)
 | `/` | Dashboard: latest open task as hero, other open tasks as a table (max 9), recently done list (5) |
 | `/open`, `/done` | All open / done tasks as a table, 20 per page, `?page=N` |
 | `/task/<slug>` | Rendered `PLAN.md`, "Not done" sidebar with progress, other files in the folder |
-| `/healthz` | Health check |
+| `/about` | About page |
+| `/healthz` | Health check, returns `ok` (also used by the image `HEALTHCHECK`) |
 
-## How plans are read
+## Updating
 
-Task folders are named `<YYYY-MM-DD>-<HHMMSS>-<slug>` and contain `PLAN.md`. Open tasks are folders directly in the tasks directory, done tasks are in `done/`. Other folders and symlinks are ignored.
-
-- **Title**: first `# ` heading (falls back to the folder name).
-- **Date**: taken from the folder name.
-- **Projects**: bullets under `## Projects touched`, or a `Projects: a, b` line.
-- **Progress**: checkboxes (`- [x]` / `- [ ]`) plus rows of any table with a `Status` column. A status that starts with `done` (e.g. `done (user: ok)`) counts as done.
-- **Not done**: unchecked items and table rows whose status is not done, grouped by `##` section.
-- **Waiting badge**: shown on open tasks whose plan contains "waiting on user".
-- **Model**: a `Model: Opus 5.5 (claude-opus-5-5)` line (first one, plain paragraph, outside code blocks, lists and tables); shown as a violet pill. Optional.
-- **Session name**: a `Session name: project: task` line (usually added when the task is done); shown as a teal pill. Optional.
-
-The built-in Markdown renderer supports headings, paragraphs, lists (one nesting level), checkboxes, tables, fenced code, inline code, bold, italic, links (http/https/relative only) and horizontal rules. All file content is HTML-escaped.
+- Task plans are read fresh on every request; changes show up on the next page load (pages auto-refresh every 30 s).
+- Changes to `app.py` need a rebuild: `docker compose up -d --build`.
 
 ## Limitations
 
-- Proof of concept: no tests, no auth, no search.
+- No tests, no auth, no search.
 - `PLAN.md` files are read up to 2 MB.
 - Every request parses the listed plans; fine for hundreds of tasks, not tuned beyond that.

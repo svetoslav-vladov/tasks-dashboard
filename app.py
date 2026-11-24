@@ -478,6 +478,7 @@ def nav(active):
         ("dashboard", "/", "Dashboard"),
         ("open", "/open", "Open (%d)" % n_open),
         ("done", "/done", "Done (%d)" % n_done),
+        ("about", "/about", "About"),
     )
     links = "".join(
         '<a href="%s"%s>%s</a>' % (href, ' class="on" aria-current="page"' if key == active else "", esc(label))
@@ -714,6 +715,27 @@ def task_page(slug):
     return page(a["title"], "".join(h))
 
 
+def about_page():
+    body = (
+        nav("about")
+        + '<header><h1>About</h1></header><main><div class="plan">'
+        "<p>Tasks Dashboard is a small, read-only web dashboard for task plans kept as Markdown files.</p>"
+        "<p><strong>How it works:</strong> each task is a folder containing a <code>PLAN.md</code>. "
+        "Open tasks sit directly in the tasks folder; finished tasks are moved into its <code>done/</code> subfolder. "
+        "The dashboard lists open and done tasks, renders each <code>PLAN.md</code>, and highlights what is not done yet.</p>"
+        "<p><strong>Data source:</strong> the folder set by <code>TASKS_DIR</code>, mounted read-only into the container. "
+        "The dashboard never writes to it.</p>"
+        "<p><strong>Adding tasks:</strong> create a folder named <code>YYYY-MM-DD-HHMMSS-task-slug</code> with a "
+        "<code>PLAN.md</code> inside. See <code>example/tasks/</code> in the repository for sample plans and the "
+        "supported format (Model line, Session name, task statuses, open questions).</p>"
+        "<p><strong>Tasks path in this container:</strong> <code>%s</code><br>"
+        "<strong>Tasks found:</strong> %d open, %d done</p>"
+        "</div></main>"
+        % (esc(str(TASKS_DIR)), len(list_dir(TASKS_DIR)), len(list_dir(TASKS_DIR / "done")))
+    )
+    return page("About", body)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "tasks-dashboard"
 
@@ -737,6 +759,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, "ok", "text/plain; charset=utf-8", head)
         if path == "/":
             return self.send(200, index_page(), head=head)
+        if path == "/about":
+            return self.send(200, about_page(), head=head)
         if path in ("/open", "/done"):
             return self.send(200, list_page(path[1:], parts.query), head=head)
         if path.startswith("/task/"):

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 - 2026-11-24
+- README rewritten to be generic: quick start, own tasks, PLAN.md format, configuration, optional reverse-proxy network, running without Docker; setup-specific text removed.
+- Example tasks in `example/tasks` (2 open, 1 done).
+- About page at `/about`.
+- Host port mapping in docker-compose.yml with `BIND_ADDR` (default 127.0.0.1) and `HOST_PORT` (default 8080).
+- `.env.example` points to the example data.
+
 ## 0.6.5 - 2026-11-24
 - Hero cap: title on top, Latest open badge + date on a line under it.
 
