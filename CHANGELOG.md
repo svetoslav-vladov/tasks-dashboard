@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.3 - 2026-11-24
+- Hero: title moved into a full-width cap bar across the whole box (title, Latest open badge, date), body and progress panel below.
+
 ## 0.6.2 - 2026-11-24
 - Hero: task title is now the head of the box; badge + date line below it.
 

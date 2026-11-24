@@ -22,17 +22,18 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header,main{max-width:1100px;margin:0 auto;padding:0 16px}
 header{padding-top:20px;padding-bottom:4px}
 h1{font-size:1.5rem;margin:.2em 0}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) 170px;background:linear-gradient(135deg,var(--accentbg),var(--card) 55%);border:1px solid var(--line);border-radius:10px;margin:12px 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 170px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
 .hero .hm{padding:14px 20px;min-width:0}
 .hero.empty-h{grid-template-columns:1fr;background:var(--card)}
 .hero.empty-h p.last{margin:0;font-size:.88rem;color:var(--muted)}
 .hero.empty-h .lbl{background:var(--ok)}
-.hero .top{display:flex;align-items:center;gap:10px;margin:0 0 .3em}
+.hero .hc{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 20px;background:linear-gradient(90deg,var(--accentbg),var(--card));border-bottom:1px solid var(--line);border-top:3px solid var(--accent)}
+.hero.empty-h .hc{border-top-color:var(--ok)}
 .hero .lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--bg);background:var(--accent);padding:2px 8px;border-radius:4px}
 .hero .d{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .hero .mdl{color:var(--model)}
 .hero .mdl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--model);margin-right:5px;vertical-align:1px}
-.hero h2{font-size:1.55rem;line-height:1.2;margin:0 0 .35em;font-weight:700;letter-spacing:-.01em}
+.hero h2{flex:1 1 auto;min-width:0;font-size:1.45rem;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
 .hero h2 a{color:var(--fg)}
 .hero h2 a:hover{color:var(--accent);text-decoration:none}
 .hero .prj{font-size:.82rem;color:var(--muted)}
@@ -509,8 +510,7 @@ def load(slug, status):
 
 def hero(slug, last_done=None):
     if slug is None:
-        h = ['<section class="hero empty-h"><div class="hm"><h2>No open tasks</h2>']
-        h.append('<div class="top"><span class="lbl">All clear</span></div>')
+        h = ['<section class="hero empty-h"><div class="hc"><h2>No open tasks</h2><span class="lbl">All clear</span></div><div class="hm">']
         if last_done:
             d = load(last_done, "done")
             h.append('<p class="last">Last finished: <a href="/task/%s">%s</a> &middot; %s</p>'
@@ -519,8 +519,8 @@ def hero(slug, last_done=None):
         return "".join(h)
     a = load(slug, "open")
     url = "/task/%s" % esc(slug)
-    h = ['<section class="hero"><div class="hm"><h2><a href="%s">%s</a></h2>' % (url, esc(a["title"]))]
-    h.append('<div class="top"><span class="lbl">Latest open</span><span class="d">%s</span></div>' % esc(fmt_date(slug)))
+    h = ['<section class="hero"><div class="hc"><h2><a href="%s">%s</a></h2>' % (url, esc(a["title"]))]
+    h.append('<span class="lbl">Latest open</span><span class="d">%s</span></div><div class="hm">' % esc(fmt_date(slug)))
     sub = [inline(p) for p in a["projects"]]
     if a["model"]:
         sub.append('<span class="mdl" title="Model: %s">%s</span>' % (esc(a["model"]), esc(a["model"])))
