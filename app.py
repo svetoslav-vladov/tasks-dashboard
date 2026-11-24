@@ -141,6 +141,20 @@ table.ot td .fld{max-width:200px}
 table.ot td .fld span.v{max-width:150px}
 table.ot td .sub{display:block;margin-top:2px}
 footer{max-width:1100px;margin:24px auto;padding:0 16px;color:var(--muted);font-size:.8rem}
+details.subs{font-size:.82rem;margin:4px 0}
+details.subs summary{color:var(--muted);cursor:pointer}
+details.subs ul{margin:4px 0 2px;padding-left:18px}
+details.subs li{margin:2px 0}
+details.subs .badge{font-size:.68rem;margin:0 4px 0 2px}
+tr.subrow td{padding:2px 10px 4px;background:var(--bg)}
+table.ot tbody tr.subrow:hover{background:var(--bg)}
+.badge.sub{color:var(--model);border-color:var(--model)}
+.badge.orph{color:var(--warn);border-color:var(--warn)}
+.hero .hsub{grid-column:1/-1;padding:8px 20px 12px;border-top:1px solid var(--line)}
+.hero .hsub details.subs{margin:0}
+.dash ul.rd details.subs{margin:2px 0 0}
+.subof{color:var(--muted);font-size:.85rem}
+.subblk h2{font-size:1rem;margin:.6em 0 .3em}
 """
 
 
@@ -512,9 +526,52 @@ def page(title, body, refresh=False):
     )
 
 
+def is_subtask(slug):
+    return "__" in slug
+
+
+def parent_of(slug):
+    return slug.split("__", 1)[0] if "__" in slug else None
+
+
+def group_tasks(open_t, done_t):
+    # -> open_rows, done_rows, subs (parent -> [(slug, status)]), tags (slug -> "subtask"/"orphan")
+    known = set(open_t) | set(done_t)
+    open_set = set(open_t)
+    subs = {}
+    for slug, st in [(s, "open") for s in open_t] + [(s, "done") for s in done_t]:
+        p = parent_of(slug)
+        if p in known:
+            subs.setdefault(p, []).append((slug, st))
+    for p in subs:
+        subs[p].sort()
+    tags = {}
+    open_rows = []
+    for s in open_t:
+        p = parent_of(s)
+        if p is None:
+            open_rows.append(s)
+        elif p not in known:
+            tags[s] = "orphan"
+            open_rows.append(s)
+    done_rows = []
+    for s in done_t:
+        p = parent_of(s)
+        if p is None:
+            done_rows.append(s)
+        elif p not in known:
+            tags[s] = "orphan"
+            done_rows.append(s)
+        elif p in open_set:
+            tags[s] = "subtask"
+            done_rows.append(s)
+    return open_rows, done_rows, subs, tags
+
+
 def nav(active):
-    n_open = len(list_dir(TASKS_DIR))
-    n_done = len(list_dir(TASKS_DIR / "done"))
+    open_rows, done_rows = group_tasks(list_dir(TASKS_DIR), list_dir(TASKS_DIR / "done"))[:2]
+    n_open = len(open_rows)
+    n_done = len(done_rows)
     items = (
         ("dashboard", "/", "Dashboard"),
         ("open", "/open", "Open (%d)" % n_open),
@@ -570,7 +627,30 @@ def load(slug, status):
     return analyze(read_text(base / slug / "PLAN.md") or "", slug)
 
 
-def hero(slug, last_done=None):
+def subs_html(items, open_=False):
+    nd = sum(1 for _, st in items if st == "done")
+    h = ['<details class="subs"%s><summary>%d subtask%s &middot; %d done</summary><ul>'
+         % (" open" if open_ else "", len(items), "" if len(items) == 1 else "s", nd)]
+    for slug, st in items:
+        a = load(slug, st)
+        t = a["title"]
+        label = (t.rsplit("›", 1)[-1].strip() if "›" in t else "") or slug.split("__", 1)[1] or slug
+        if st == "done":
+            pill = '<span class="badge done">done</span>'
+        else:
+            pill = '<span class="badge">open</span>' + ('<span class="badge wait">waiting</span>' if a["waiting"] else "")
+        prog = "%d/%d" % (a["done"], a["total"]) if a["total"] else "&ndash;"
+        h.append('<li><a href="/task/%s">%s</a> %s <span class="dim">%s</span></li>' % (esc(slug), esc(label), pill, prog))
+    h.append("</ul></details>")
+    return "".join(h)
+
+
+def tag_html(tags, slug):
+    t = (tags or {}).get(slug)
+    return ' <span class="badge %s">%s</span>' % ("sub" if t == "subtask" else "orph", t) if t else ""
+
+
+def hero(slug, last_done=None, subs=None):
     if slug is None:
         h = ['<section class="hero empty-h"><div class="hc"><h2>No open tasks</h2><span class="lbl">All clear</span></div><div class="hm">']
         if last_done:
@@ -612,11 +692,15 @@ def hero(slug, last_done=None):
         h.append('<span class="bar"><i style="width:%d%%"></i></span>' % pct)
     else:
         h.append('<span class="pf">No steps tracked</span>')
-    h.append('<span class="go">Open task &rarr;</span></a></section>')
+    h.append('<span class="go">Open task &rarr;</span></a>')
+    if subs and subs.get(slug):
+        h.append('<div class="hsub">%s</div>' % subs_html(subs[slug]))
+    h.append("</section>")
     return "".join(h)
 
-def task_table(slugs, status, compact=False):
+def task_table(slugs, status, compact=False, subs=None, tags=None):
     done = status == "done"
+    ncols = 5 + (0 if compact else 2) + (1 if done else 0)
     tmh = "" if compact else '<th class="tm">Type</th><th class="tm">Mode</th>'
     h = ['<div class="tw"><table class="ot"><thead><tr><th>Task</th><th>Model</th>%s%s<th>Date</th><th>Progress</th><th></th></tr></thead><tbody>' % (tmh, "<th>Session</th>" if done else "")]
     for slug in slugs:
@@ -640,25 +724,27 @@ def task_table(slugs, status, compact=False):
         if inl:
             inl = ' <span class="tm-in">%s</span>' % inl
         h.append(
-            '<tr><td><a href="/task/%s">%s</a>%s</td><td>%s</td>%s<td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
-            % (esc(slug), esc(a["title"]), inl, mdl, sess, esc(fmt_date(slug)), prog, badge)
+            '<tr><td><a href="/task/%s">%s</a>%s%s</td><td>%s</td>%s<td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
+            % (esc(slug), esc(a["title"]), tag_html(tags, slug), inl, mdl, sess, esc(fmt_date(slug)), prog, badge)
         )
+        if subs and subs.get(slug):
+            h.append('<tr class="subrow"><td colspan="%d">%s</td></tr>' % (ncols, subs_html(subs[slug])))
     h.append("</tbody></table></div>")
     return "".join(h)
 
 
-def other_open(slugs, total_open):
+def other_open(slugs, total_open, subs=None, tags=None):
     if not slugs:
         return ""
     shown = slugs[:DASH_N - 1]
-    h = ["<section><h2>Other open (%d)</h2>" % len(slugs), task_table(shown, "open", compact=True)]
+    h = ["<section><h2>Other open (%d)</h2>" % len(slugs), task_table(shown, "open", compact=True, subs=subs, tags=tags)]
     if len(slugs) > len(shown):
         h.append('<p class="more"><a href="/open">View all open (%d) &rarr;</a></p>' % total_open)
     h.append("</section>")
     return "".join(h)
 
 
-def recent_done(slugs, total_done):
+def recent_done(slugs, total_done, subs=None, tags=None):
     h = ["<aside><h2>Recently done</h2>"]
     if not slugs:
         h.append('<p class="empty">Nothing done yet.</p>')
@@ -667,7 +753,8 @@ def recent_done(slugs, total_done):
         for slug in slugs[:5]:
             a = load(slug, "done")
             sess = "<br>" + field_pill("session", a["session"], " sm") if a["session"] else ""
-            h.append('<li><a href="/task/%s">%s</a><small>%s</small>%s</li>' % (esc(slug), esc(a["title"]), esc(fmt_date(slug)), sess))
+            sb = subs_html(subs[slug]) if subs and subs.get(slug) else ""
+            h.append('<li><a href="/task/%s">%s</a>%s<small>%s</small>%s%s</li>' % (esc(slug), esc(a["title"]), tag_html(tags, slug), esc(fmt_date(slug)), sess, sb))
         h.append("</ul>")
         h.append('<p class="more"><a href="/done">View all done (%d) &rarr;</a></p>' % total_done)
     h.append("</aside>")
@@ -678,8 +765,10 @@ def index_page():
     open_t = list_dir(TASKS_DIR)
     done_t = list_dir(TASKS_DIR / "done")
     body = nav("dashboard") + "<header><h1>Tasks</h1></header><main>"
-    left = hero(open_t[0] if open_t else None, done_t[0] if done_t else None) + other_open(open_t[1:], len(open_t))
-    body += '<div class="dash"><div class="mainc">%s</div>%s</div></main>' % (left, recent_done(done_t, len(done_t)))
+    orows, drows, subs, tags = group_tasks(open_t, done_t)
+    top = next((s for s in orows if s not in tags), orows[0] if orows else None)
+    left = hero(top, drows[0] if drows else None, subs) + other_open([s for s in orows if s != top], len(orows), subs, tags)
+    body += '<div class="dash"><div class="mainc">%s</div>%s</div></main>' % (left, recent_done(drows, len(drows), subs, tags))
     return page("Tasks", body, refresh=True)
 
 
@@ -715,13 +804,14 @@ def pager(base, cur, pages, start, end, total):
 
 def list_page(status, query):
     name = "Open" if status == "open" else "Done"
-    items = list_dir(TASKS_DIR if status == "open" else TASKS_DIR / "done")
+    orows, drows, subs, tags = group_tasks(list_dir(TASKS_DIR), list_dir(TASKS_DIR / "done"))
+    items = orows if status == "open" else drows
     total = len(items)
     pages = max(1, -(-total // PER_PAGE))
     cur = parse_page(query, pages)
     chunk = items[(cur - 1) * PER_PAGE:cur * PER_PAGE]
     h = [nav(status), "<header><h1>%s tasks (%d)</h1></header><main>" % (name, total)]
-    h.append(task_table(chunk, status) if chunk else '<p class="empty">Nothing here.</p>')
+    h.append(task_table(chunk, status, subs=subs, tags=tags) if chunk else '<p class="empty">Nothing here.</p>')
     if total:
         start = (cur - 1) * PER_PAGE + 1
         h.append(pager("/" + status, cur, pages, start, start + len(chunk) - 1, total))
@@ -768,6 +858,9 @@ def task_page(slug):
     a = analyze(src or "", slug)
     badge = '<span class="badge%s">%s</span>' % (" done" if status == "done" else "", "Done" if status == "done" else "Open")
     h = [nav(status), "<header><h1>%s %s</h1>" % (esc(a["title"]), badge)]
+    par = find_task(parent_of(slug)) if is_subtask(slug) else None
+    if par:
+        h.append('<div class="subof">Subtask of <a href="/task/%s">%s</a></div>' % (esc(parent_of(slug)), esc(load(parent_of(slug), par[0])["title"])))
     h.append('<div class="files">%s &middot; %s</div>' % (esc(slug), esc(fmt_date(slug))))
     strip = [field_pill("model", a["model"], " lg") if a["model"] else '<span class="fld none lg"><b>Model</b><span class="v">not set</span></span>']
     if a["session"]:
@@ -778,6 +871,9 @@ def task_page(slug):
         if a[w]:
             strip.append(field_pill(w, a[w], " lg"))
     h.append('<div class="fields">%s</div></header><main>' % "".join(strip))
+    my_subs = group_tasks(list_dir(TASKS_DIR), list_dir(TASKS_DIR / "done"))[2].get(slug)
+    if my_subs:
+        h.append('<section class="subblk"><h2>Subtasks</h2>%s</section>' % subs_html(my_subs, True))
     if src is None:
         h.append('<p class="empty">No PLAN.md in this folder.</p>')
     else:
