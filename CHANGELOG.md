@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1 - 2026-11-24
+- Empty state: hero shows "All clear / No open tasks" with a link to the last finished task; "Other open" section hidden when there are no other open tasks.
+
 ## 0.5.0 - 2026-11-24
 - Hero restyle: accent top border and label pill, title + chips + pending pills on the left, progress panel on the right (big percentage, "x of y done", bar, Open task link); stacks under 600px.
 

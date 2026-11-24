@@ -24,8 +24,9 @@ header{padding-top:20px;padding-bottom:4px}
 h1{font-size:1.5rem;margin:.2em 0}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) 170px;background:linear-gradient(135deg,var(--accentbg),var(--card) 55%);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;margin:12px 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
 .hero .hm{padding:12px 18px;min-width:0}
-.hero.empty-h{grid-template-columns:1fr;border-top-color:var(--line);background:var(--card);color:var(--muted)}
-.hero.empty-h p{margin:.4em 0 0}
+.hero.empty-h{grid-template-columns:1fr;border-top-color:var(--ok);background:var(--card)}
+.hero.empty-h .lbl{background:var(--ok)}
+.hero.empty-h p.last{margin:0;font-size:.88rem;color:var(--muted)}
 .hero .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .hero .lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--bg);background:var(--accent);padding:2px 8px;border-radius:4px}
 .hero .d{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
@@ -453,9 +454,16 @@ def load(slug, status):
     return analyze(read_text(base / slug / "PLAN.md") or "", slug)
 
 
-def hero(slug):
+def hero(slug, last_done=None):
     if slug is None:
-        return '<section class="hero empty-h"><div class="hm"><span class="lbl">Latest open</span><p>No open tasks</p></div></section>'
+        h = ['<section class="hero empty-h"><div class="hm"><div class="top"><span class="lbl">All clear</span></div>']
+        h.append("<h2>No open tasks</h2>")
+        if last_done:
+            d = load(last_done, "done")
+            h.append('<p class="last">Last finished: <a href="/task/%s">%s</a> <span class="d">%s</span></p>'
+                     % (esc(last_done), esc(d["title"]), esc(fmt_date(last_done))))
+        h.append("</div></section>")
+        return "".join(h)
     a = load(slug, "open")
     url = "/task/%s" % esc(slug)
     h = ['<section class="hero"><div class="hm">']
@@ -508,14 +516,12 @@ def task_table(slugs, status):
 
 
 def other_open(slugs, total_open):
-    shown = slugs[:DASH_N - 1]
-    h = ["<section><h2>Other open (%d)</h2>" % len(slugs)]
     if not slugs:
-        h.append('<p class="empty">No other open tasks.</p>')
-    else:
-        h.append(task_table(shown, "open"))
-        if len(slugs) > len(shown):
-            h.append('<p class="more"><a href="/open">View all open (%d) &rarr;</a></p>' % total_open)
+        return ""
+    shown = slugs[:DASH_N - 1]
+    h = ["<section><h2>Other open (%d)</h2>" % len(slugs), task_table(shown, "open")]
+    if len(slugs) > len(shown):
+        h.append('<p class="more"><a href="/open">View all open (%d) &rarr;</a></p>' % total_open)
     h.append("</section>")
     return "".join(h)
 
@@ -539,7 +545,7 @@ def index_page():
     open_t = list_dir(TASKS_DIR)
     done_t = list_dir(TASKS_DIR / "done")
     body = nav("dashboard") + "<header><h1>Tasks</h1></header><main>"
-    left = hero(open_t[0] if open_t else None) + other_open(open_t[1:], len(open_t))
+    left = hero(open_t[0] if open_t else None, done_t[0] if done_t else None) + other_open(open_t[1:], len(open_t))
     body += '<div class="dash"><div class="mainc">%s</div>%s</div></main>' % (left, recent_done(done_t, len(done_t)))
     return page("Tasks", body, refresh=True)
 
