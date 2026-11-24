@@ -22,9 +22,34 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header,main{max-width:1100px;margin:0 auto;padding:0 16px}
 header{padding-top:20px;padding-bottom:4px}
 h1{font-size:1.5rem;margin:.2em 0}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-@media (max-width:760px){.cols{grid-template-columns:1fr}}
-.cols h2{font-size:1.1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.hero{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:20px 24px;margin:12px 0 20px;background-image:linear-gradient(90deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent 60%)}
+.hero.muted{border-left-color:var(--line);background-image:none;color:var(--muted)}
+.hero .lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hero h2{font-size:1.6rem;line-height:1.25;margin:.15em 0 .2em}
+.hero .d{color:var(--muted);font-size:.9rem}
+.hero .chips{margin:.6em 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-block;font-size:.8rem;padding:1px 10px;border-radius:10px;background:var(--code);border:1px solid var(--line)}
+.hero .bar{height:8px;max-width:420px}
+.hero .go{display:inline-block;margin-top:12px;font-weight:600}
+.hero ul.nd{list-style:none;margin:10px 0 0;padding:0}
+.hero ul.nd li{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:4px 8px;margin:0 0 6px;font-size:.9rem}
+.hero .morep{color:var(--muted);font-size:.85rem;margin:0}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+@media (max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
+.dash h2{font-size:1.1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:.4em 0 .5em}
+table.ot{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+table.ot th{text-align:left;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 10px;border-bottom:1px solid var(--line)}
+table.ot td{padding:5px 10px;border-bottom:1px solid var(--line);font-size:.9rem;vertical-align:middle}
+table.ot tr:last-child td{border-bottom:0}
+table.ot tbody tr:hover{background:var(--code)}
+table.ot td.dt{color:var(--muted);white-space:nowrap}
+table.ot td.pg{white-space:nowrap;color:var(--muted);font-size:.8rem}
+table.ot td.st{width:1%;white-space:nowrap}
+table.ot .bar{display:inline-block;width:80px;height:5px;margin:0 6px 0 0;vertical-align:middle}
+table.ot .badge{margin-left:0}
+.dash ul.rd{margin:0 0 10px;padding-left:1.2em;list-style:disc}
+.dash ul.rd li{margin:0 0 6px}
+.dash ul.rd small{color:var(--muted);font-size:.8rem;margin-left:4px}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 12px;color:var(--fg)}
 .card:hover{border-color:var(--accent);text-decoration:none}
 .card .t{font-weight:600}
@@ -441,18 +466,89 @@ def empty_or_cards(items, status):
     return "".join(card(s, status) for s in items)
 
 
+def load(slug, status):
+    base = TASKS_DIR if status == "open" else TASKS_DIR / "done"
+    return analyze(read_text(base / slug / "PLAN.md") or "", slug)
+
+
+def hero(slug):
+    if slug is None:
+        return '<section class="hero muted"><div class="lbl">Latest open</div><p>No open tasks</p></section>'
+    a = load(slug, "open")
+    h = ['<section class="hero"><div class="lbl">Latest open</div>']
+    h.append('<h2><a href="/task/%s">%s</a>' % (esc(slug), esc(a["title"])))
+    if a["waiting"]:
+        h.append('<span class="badge wait">waiting on user</span>')
+    h.append("</h2>")
+    h.append('<div class="d">%s</div>' % esc(fmt_date(slug)))
+    if a["projects"]:
+        h.append('<div class="chips">%s</div>' % "".join('<span class="chip">%s</span>' % inline(p) for p in a["projects"]))
+    if a["total"]:
+        pct = int(100 * a["done"] / a["total"])
+        h.append('<div class="bar"><i style="width:%d%%"></i></div><div class="prog">%d/%d</div>' % (pct, a["done"], a["total"]))
+    pend = a["pending"]
+    if pend:
+        h.append('<ul class="nd">')
+        for it in pend[:5]:
+            tag = ""
+            if it["status"]:
+                wait = it["status"].lower().startswith("waiting")
+                tag = ' <span class="tag%s">%s</span>' % (" wait" if wait else "", esc(it["status"]))
+            h.append("<li>%s%s</li>" % (inline(it["text"]), tag))
+        h.append("</ul>")
+        if len(pend) > 5:
+            h.append('<p class="morep">+ %d more</p>' % (len(pend) - 5))
+    h.append('<a class="go" href="/task/%s">Open task &rarr;</a></section>' % esc(slug))
+    return "".join(h)
+
+
+def other_open(slugs, total_open):
+    shown = slugs[:DASH_N - 1]
+    h = ["<section><h2>Other open (%d)</h2>" % len(slugs)]
+    if not slugs:
+        h.append('<p class="empty">No other open tasks.</p>')
+    else:
+        h.append('<table class="ot"><thead><tr><th>Task</th><th>Date</th><th>Progress</th><th></th></tr></thead><tbody>')
+        for slug in shown:
+            a = load(slug, "open")
+            if a["total"]:
+                pct = int(100 * a["done"] / a["total"])
+                prog = '<div class="bar"><i style="width:%d%%"></i></div>%d/%d' % (pct, a["done"], a["total"])
+            else:
+                prog = "&ndash;"
+            badge = '<span class="badge wait">waiting</span>' if a["waiting"] else ""
+            h.append(
+                '<tr><td><a href="/task/%s">%s</a></td><td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
+                % (esc(slug), esc(a["title"]), esc(fmt_date(slug)), prog, badge)
+            )
+        h.append("</tbody></table>")
+        if len(slugs) > len(shown):
+            h.append('<p class="more"><a href="/open">View all open (%d) &rarr;</a></p>' % total_open)
+    h.append("</section>")
+    return "".join(h)
+
+
+def recent_done(slugs, total_done):
+    h = ["<aside><h2>Recently done</h2>"]
+    if not slugs:
+        h.append('<p class="empty">Nothing done yet.</p>')
+    else:
+        h.append('<ul class="rd">')
+        for slug in slugs[:5]:
+            a = load(slug, "done")
+            h.append('<li><a href="/task/%s">%s</a><small>%s</small></li>' % (esc(slug), esc(a["title"]), esc(fmt_date(slug))))
+        h.append("</ul>")
+        h.append('<p class="more"><a href="/done">View all done (%d) &rarr;</a></p>' % total_done)
+    h.append("</aside>")
+    return "".join(h)
+
+
 def index_page():
     open_t = list_dir(TASKS_DIR)
     done_t = list_dir(TASKS_DIR / "done")
-    cols = []
-    for name, items, status, href in (("Open", open_t, "open", "/open"), ("Done", done_t, "done", "/done")):
-        c = ["<section><h2>%s (%d)</h2>" % (name, len(items))]
-        c.append(empty_or_cards(items[:DASH_N], status))
-        if len(items) > DASH_N:
-            c.append('<p class="more"><a href="%s">View all (%d) &rarr;</a></p>' % (href, len(items)))
-        c.append("</section>")
-        cols.append("".join(c))
-    body = nav("dashboard") + '<header><h1>Tasks</h1></header><main><div class="cols">%s</div></main>' % "".join(cols)
+    body = nav("dashboard") + "<header><h1>Tasks</h1></header><main>"
+    body += hero(open_t[0] if open_t else None)
+    body += '<div class="dash">%s%s</div></main>' % (other_open(open_t[1:], len(open_t)), recent_done(done_t, len(done_t)))
     return page("Tasks", body, refresh=True)
 
 

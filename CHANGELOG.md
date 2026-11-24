@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0 - 2026-11-24
+- New dashboard layout: hero with the newest open task (progress, projects, first pending items), a compact "Other open" table, and a "Recently done" sidebar list (5 newest). Stacks below 900px.
+
 ## 0.2.0 - 2026-11-24
 - Top menu on every page (Dashboard, Open, Done with counts).
 - Dashboard shows the 10 newest per column with "View all" links; new paginated `/open` and `/done` lists (20 per page, `?page=N`).
