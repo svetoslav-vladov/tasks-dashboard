@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0 - 2026-11-24
+- Hero restyle: accent top border and label pill, title + chips + pending pills on the left, progress panel on the right (big percentage, "x of y done", bar, Open task link); stacks under 600px.
+
 ## 0.4.2 - 2026-11-24
 - README rewritten: access (internal, no auth, gateway restricted to local/VPN IPs), requirements, setup, config table, updating, pages, parsing rules, limitations.
 

@@ -22,18 +22,29 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header,main{max-width:1100px;margin:0 auto;padding:0 16px}
 header{padding-top:20px;padding-bottom:4px}
 h1{font-size:1.5rem;margin:.2em 0}
-.hero{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:10px 16px;margin:12px 0 16px;background-image:linear-gradient(90deg,var(--accentbg),var(--card) 60%)}
-.hero.muted{border-left-color:var(--line);background-image:none;color:var(--muted)}
-.hero .lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.hero h2{font-size:1.25rem;line-height:1.25;margin:.1em 0 .3em}
-.hero .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.85rem}
-.chip{display:inline-block;font-size:.8rem;padding:1px 10px;border-radius:10px;background:var(--code);border:1px solid var(--line)}
-.hero .pgw{color:var(--muted);font-size:.8rem;white-space:nowrap}
-.hero .bar{display:inline-block;width:120px;height:6px;margin:0 6px 0 0;vertical-align:middle}
-.hero .go{margin-left:auto;font-weight:600}
-.hero ul.nd{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.hero ul.nd li{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:2px 8px;font-size:.82rem}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 170px;background:linear-gradient(135deg,var(--accentbg),var(--card) 55%);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;margin:12px 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.hero .hm{padding:12px 18px;min-width:0}
+.hero.empty-h{grid-template-columns:1fr;border-top-color:var(--line);background:var(--card);color:var(--muted)}
+.hero.empty-h p{margin:.4em 0 0}
+.hero .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hero .lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--bg);background:var(--accent);padding:2px 8px;border-radius:4px}
+.hero .d{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.hero .top .badge{margin-left:0}
+.hero h2{font-size:1.3rem;line-height:1.25;margin:.35em 0 .35em;font-weight:650}
+.hero h2 a{color:var(--fg)}
+.hero h2 a:hover{color:var(--accent);text-decoration:none}
+.hero .meta{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-block;font-size:.78rem;padding:1px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
+.hero ul.nd{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hero ul.nd li{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:2px 8px;font-size:.8rem}
 .hero ul.nd li.more{background:none;border-left:0;color:var(--muted)}
+.hero .hs{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:12px 18px;border-left:1px solid var(--line);color:var(--fg);background:var(--card)}
+.hero .hs:hover{background:var(--accentbg);text-decoration:none}
+.hero .pct{font-size:1.9rem;font-weight:700;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.hero .pf{font-size:.78rem;color:var(--muted)}
+.hero .hs .bar{display:block;width:100%;height:6px;margin:4px 0 6px}
+.hero .go{font-size:.85rem;font-weight:600;color:var(--accent)}
+@media (max-width:600px){.hero{grid-template-columns:1fr}.hero .hs{border-left:0;border-top:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px}.hero .hs .bar{flex:1 1 100px;width:auto;margin:0}}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
 .dash>aside{margin-top:12px}
@@ -444,18 +455,17 @@ def load(slug, status):
 
 def hero(slug):
     if slug is None:
-        return '<section class="hero muted"><div class="lbl">Latest open</div><p>No open tasks</p></section>'
+        return '<section class="hero empty-h"><div class="hm"><span class="lbl">Latest open</span><p>No open tasks</p></div></section>'
     a = load(slug, "open")
-    h = ['<section class="hero"><div class="lbl">Latest open &middot; %s</div>' % esc(fmt_date(slug))]
-    h.append('<h2><a href="/task/%s">%s</a>' % (esc(slug), esc(a["title"])))
+    url = "/task/%s" % esc(slug)
+    h = ['<section class="hero"><div class="hm">']
+    h.append('<div class="top"><span class="lbl">Latest open</span><span class="d">%s</span>' % esc(fmt_date(slug)))
     if a["waiting"]:
         h.append('<span class="badge wait">waiting on user</span>')
-    h.append("</h2><div class=\"meta\">")
-    h += ['<span class="chip">%s</span>' % inline(p) for p in a["projects"]]
-    if a["total"]:
-        pct = int(100 * a["done"] / a["total"])
-        h.append('<span class="pgw"><span class="bar"><i style="width:%d%%"></i></span>%d/%d</span>' % (pct, a["done"], a["total"]))
-    h.append('<a class="go" href="/task/%s">Open task &rarr;</a></div>' % esc(slug))
+    h.append("</div>")
+    h.append('<h2><a href="%s">%s</a></h2>' % (url, esc(a["title"])))
+    if a["projects"]:
+        h.append('<div class="meta">%s</div>' % "".join('<span class="chip">%s</span>' % inline(p) for p in a["projects"]))
     pend = a["pending"]
     if pend:
         h.append('<ul class="nd">')
@@ -468,7 +478,14 @@ def hero(slug):
         if len(pend) > 5:
             h.append('<li class="more">+ %d more</li>' % (len(pend) - 5))
         h.append("</ul>")
-    h.append("</section>")
+    h.append('</div><a class="hs" href="%s">' % url)
+    if a["total"]:
+        pct = int(100 * a["done"] / a["total"])
+        h.append('<span class="pct">%d%%</span><span class="pf">%d of %d done</span>' % (pct, a["done"], a["total"]))
+        h.append('<span class="bar"><i style="width:%d%%"></i></span>' % pct)
+    else:
+        h.append('<span class="pf">No steps tracked</span>')
+    h.append('<span class="go">Open task &rarr;</span></a></section>')
     return "".join(h)
 
 
