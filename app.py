@@ -14,15 +14,15 @@ PER_PAGE = 20
 DASH_N = 10
 
 CSS = """
-:root{--bg:#f7f7f5;--fg:#1f2328;--muted:#656d76;--card:#fff;--line:#d8dce0;--accent:#2563eb;--ok:#1a7f37;--warn:#b54708;--warnbg:#fff4e0;--code:#eef0f2}
-@media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--muted:#9aa3ad;--card:#1c1f24;--line:#2d3239;--accent:#7aa7ff;--ok:#4ac26b;--warn:#f0b35a;--warnbg:#3a2a10;--code:#262a31}}
+:root{--bg:#f7f7f5;--fg:#1f2328;--muted:#656d76;--card:#fff;--line:#d8dce0;--accent:#2563eb;--ok:#1a7f37;--warn:#b54708;--warnbg:#fff4e0;--code:#eef0f2;--accentbg:#eef3fe}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--muted:#9aa3ad;--card:#1c1f24;--line:#2d3239;--accent:#7aa7ff;--ok:#4ac26b;--warn:#f0b35a;--warnbg:#3a2a10;--code:#262a31;--accentbg:#1a2333}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header,main{max-width:1100px;margin:0 auto;padding:0 16px}
 header{padding-top:20px;padding-bottom:4px}
 h1{font-size:1.5rem;margin:.2em 0}
-.hero{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:20px 24px;margin:12px 0 20px;background-image:linear-gradient(90deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent 60%)}
+.hero{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:20px 24px;margin:12px 0 20px;background-image:linear-gradient(90deg,var(--accentbg),var(--card) 60%)}
 .hero.muted{border-left-color:var(--line);background-image:none;color:var(--muted)}
 .hero .lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .hero h2{font-size:1.6rem;line-height:1.25;margin:.15em 0 .2em}

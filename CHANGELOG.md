@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 - 2026-11-24
+- Hero tint uses a fixed --accentbg colour instead of color-mix() (works in older browsers).
+
 ## 0.3.0 - 2026-11-24
 - New dashboard layout: hero with the newest open task (progress, projects, first pending items), a compact "Other open" table, and a "Recently done" sidebar list (5 newest). Stacks below 900px.
 
