@@ -2,7 +2,7 @@
 
 Tasks Dashboard is a small, read-only web dashboard for task plans kept as Markdown files. Each task is a folder containing a `PLAN.md`; open tasks sit directly in the tasks folder, finished tasks are moved into its `done/` subfolder. The dashboard lists open and done tasks, renders each `PLAN.md`, and highlights what is not done yet. It reads the folder set by `TASKS_DIR`, mounted read-only, and never writes to it.
 
-Single file (`app.py`), Python standard library only: no pip packages, no JavaScript, no external assets. An About page is available at `/about`.
+Single file (`app.py`), Python standard library only: no pip packages, no external assets, and the only JavaScript is a tiny inline script that copies session names to the clipboard on click. An About page is available at `/about`.
 
 The app has no authentication of its own. By default the port is bound to `127.0.0.1` only; think before binding it to other interfaces.
 
@@ -35,7 +35,7 @@ Set `TASKS_DIR` in `.env` to your tasks folder, then run `docker compose up -d -
 - **Title**: first `# ` heading (falls back to the folder name).
 - **Date**: taken from the folder name.
 - **Model**: a `Model: Opus 5.5 (claude-opus-5-5)` line (first one, plain paragraph, outside code blocks, lists and tables). Optional.
-- **Session name**: a `Session name: project: task` line, usually added when the task is done. Optional.
+- **Session name**: a `Session name: project: task` line, usually added when the task is done. Optional. Shown in a Session column on the done list, and click-to-copy wherever it appears.
 - **Projects**: bullets under `## Projects touched`, or a `Projects: a, b` line.
 - **Task list with statuses**: checkboxes (`- [x]` / `- [ ]`) and rows of any table with a `Status` column. A status that starts with `done` (for example `done (user: ok)`) counts as done. These drive the progress bar.
 - **Not done**: unchecked items and table rows whose status is not done, grouped by `##` section.
@@ -73,7 +73,7 @@ Then use http://localhost:8080. If you use your own proxy, point it at `tasks-da
 | Path | Content |
 |---|---|
 | `/` | Dashboard: latest open task as hero, other open tasks as a table (max 9), recently done list (5) |
-| `/open`, `/done` | All open / done tasks as a table, 20 per page, `?page=N` |
+| `/open`, `/done` | All open / done tasks as a table, 20 per page, `?page=N`; the done list has a Session column (click a session name to copy it) |
 | `/task/<slug>` | Rendered `PLAN.md`, "Not done" sidebar with progress, other files in the folder |
 | `/about` | About page |
 | `/healthz` | Health check, returns `ok` (also used by the image `HEALTHCHECK`) |

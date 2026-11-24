@@ -122,6 +122,9 @@ nav.top a.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:6
 .fld.lg span.v{padding:4px 12px;max-width:520px}
 .fld.none{color:var(--muted);background:none;border-style:dashed;font-weight:400}
 .fld.sm{font-size:.72rem}
+button.fld{font-family:inherit;margin:0;padding:0;text-align:left;cursor:pointer}
+button.fld:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.fld.copied{opacity:.7}
 .fields{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
 .dim{color:var(--muted)}
 .rd .fld{margin-top:2px}
@@ -461,13 +464,28 @@ def find_task(slug):
     return None
 
 
+COPY_JS = """
+document.addEventListener('click',function(e){
+var b=e.target.closest('[data-copy]');if(!b)return;
+e.preventDefault();e.stopPropagation();
+var t=b.getAttribute('data-copy');
+function done(){var v=b.querySelector('.v');if(!v||b.dataset.busy)return;
+b.dataset.busy='1';var o=v.textContent;v.textContent='Copied';b.classList.add('copied');
+setTimeout(function(){v.textContent=o;b.classList.remove('copied');delete b.dataset.busy},1200)}
+function fb(){var x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';
+document.body.appendChild(x);x.select();try{document.execCommand('copy');done()}catch(_){}document.body.removeChild(x)}
+if(window.isSecureContext&&navigator.clipboard){navigator.clipboard.writeText(t).then(done,fb)}else{fb()}
+});
+"""
+
+
 def page(title, body, refresh=False):
     meta = '<meta http-equiv="refresh" content="30">' if refresh else ""
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">%s'
-        "<title>%s</title><style>%s</style></head><body>%s</body></html>"
-        % (meta, esc(title), CSS, body)
+        "<title>%s</title><style>%s</style></head><body>%s<script>%s</script></body></html>"
+        % (meta, esc(title), CSS, body, COPY_JS)
     )
 
 
@@ -496,6 +514,9 @@ FIELDS = {
 
 def field_pill(which, value, extra=""):
     cls, label = FIELDS[which]
+    if which == "session":
+        return '<button type="button" class="fld %s%s copy" data-copy="%s" title="%s"><b>%s</b><span class="v">%s</span></button>' % (
+            cls, extra, esc(value), esc(label + ": " + value + " (click to copy)"), esc(label if extra != " sm" else label.split()[0]), esc(value))
     return '<span class="fld %s%s" title="%s"><b>%s</b><span class="v">%s</span></span>' % (
         cls, extra, esc(label + ": " + value), esc(label if extra != " sm" else label.split()[0]), esc(value))
 
@@ -552,7 +573,8 @@ def hero(slug, last_done=None):
     return "".join(h)
 
 def task_table(slugs, status):
-    h = ['<table class="ot"><thead><tr><th>Task</th><th>Model</th><th>Date</th><th>Progress</th><th></th></tr></thead><tbody>']
+    done = status == "done"
+    h = ['<table class="ot"><thead><tr><th>Task</th><th>Model</th>%s<th>Date</th><th>Progress</th><th></th></tr></thead><tbody>' % ("<th>Session</th>" if done else "")]
     for slug in slugs:
         a = load(slug, status)
         if a["total"]:
@@ -562,12 +584,12 @@ def task_table(slugs, status):
             prog = "&ndash;"
         badge = '<span class="badge wait">waiting</span>' if status == "open" and a["waiting"] else ""
         sess = ""
-        if status == "done" and a["session"]:
-            sess = '<span class="sub">%s</span>' % field_pill("session", a["session"], " sm")
+        if done:
+            sess = "<td>%s</td>" % (field_pill("session", a["session"], " sm") if a["session"] else '<span class="dim">&ndash;</span>')
         mdl = field_pill("model", a["model"], " sm") if a["model"] else '<span class="dim">&ndash;</span>'
         h.append(
-            '<tr><td><a href="/task/%s">%s</a>%s</td><td>%s</td><td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
-            % (esc(slug), esc(a["title"]), sess, mdl, esc(fmt_date(slug)), prog, badge)
+            '<tr><td><a href="/task/%s">%s</a></td><td>%s</td>%s<td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
+            % (esc(slug), esc(a["title"]), mdl, sess, esc(fmt_date(slug)), prog, badge)
         )
     h.append("</tbody></table>")
     return "".join(h)

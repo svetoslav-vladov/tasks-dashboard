@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 - 2026-11-24
+- Done list: session name moved from under the task title to its own Session column.
+- Session names are click-to-copy everywhere (tiny inline script, no external assets).
+
 ## 0.7.0 - 2026-11-24
 - README rewritten to be generic: quick start, own tasks, PLAN.md format, configuration, optional reverse-proxy network, running without Docker; setup-specific text removed.
 - Example tasks in `example/tasks` (2 open, 1 done).
