@@ -18,4 +18,4 @@ No ports are published. The gateway on `proxy-network` serves it with:
 
     set $backend http://tasks-dashboard:80;
 
-Pages: `/`, `/task/<slug>`, `/healthz`.
+Pages: `/` (dashboard, 10 newest per column), `/open` and `/done` (20 per page, `?page=N`), `/task/<slug>` (plan plus a "Not done" sidebar), `/healthz`.

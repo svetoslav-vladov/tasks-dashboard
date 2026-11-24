@@ -4,12 +4,14 @@ import re
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 TASKS_DIR = Path(os.environ.get("TASKS_DIR_IN", "/tasks"))
 PORT = int(os.environ.get("APP_PORT", "80"))
 SLUG_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-[A-Za-z0-9._-]+$")
 MAX_READ = 2 * 1024 * 1024
+PER_PAGE = 20
+DASH_N = 10
 
 CSS = """
 :root{--bg:#f7f7f5;--fg:#1f2328;--muted:#656d76;--card:#fff;--line:#d8dce0;--accent:#2563eb;--ok:#1a7f37;--warn:#b54708;--warnbg:#fff4e0;--code:#eef0f2}
@@ -45,6 +47,30 @@ h1{font-size:1.5rem;margin:.2em 0}
 .plan hr{border:0;border-top:1px solid var(--line)}
 .plan ul,.plan ol{padding-left:1.5em}
 .plan li.cb{list-style:none;margin-left:-1.2em}
+nav.top{background:var(--card);border-bottom:1px solid var(--line)}
+nav.top .in{max-width:1100px;margin:0 auto;padding:0 16px;display:flex;gap:4px;flex-wrap:wrap}
+nav.top a{color:var(--muted);padding:10px 12px;border-bottom:2px solid transparent;font-size:.95rem}
+nav.top a:hover{color:var(--fg);text-decoration:none}
+nav.top a.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.more{margin:0 0 12px}
+.list{max-width:760px}
+.pager{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
+.pager a,.pager span{min-width:34px;text-align:center;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.pager a:hover{border-color:var(--accent);text-decoration:none}
+.pager .cur{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+.pager .dis{color:var(--muted);opacity:.5}
+.range{color:var(--muted);font-size:.85rem;margin:4px 0 16px}
+.tv{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.tv .plan{grid-column:1;grid-row:1}
+.tv .side{grid-column:2;grid-row:1;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}
+@media (max-width:900px){.tv{grid-template-columns:minmax(0,1fr)}.tv .plan,.tv .side{grid-column:1}.tv .side{grid-row:1;position:static;max-height:none}.tv .plan{grid-row:2;margin-top:0}}
+.side h2{font-size:1rem;margin:.6em 0 .3em}
+.side h2.allok{color:var(--ok)}
+.side h3{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:.9em 0 .3em}
+.side ul.nd{list-style:none;margin:0;padding:0}
+.side ul.nd li{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:4px 8px;margin:0 0 6px;font-size:.9rem}
+.tag{display:inline-block;font-size:.7rem;padding:0 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted);vertical-align:middle;white-space:nowrap}
+.tag.wait{color:var(--warn);border-color:var(--warn);font-weight:600}
 .files{color:var(--muted);font-size:.9rem}
 footer{max-width:1100px;margin:24px auto;padding:0 16px;color:var(--muted);font-size:.8rem}
 """
@@ -245,14 +271,21 @@ def render_md(src):
     return "\n".join(out)
 
 
+def is_done_status(s):
+    return s.strip().lower().startswith("done")
+
+
 def analyze(src, slug):
     lines = src.replace("\r\n", "\n").split("\n")
     title = None
     done = total = 0
     in_fence = False
     status_col = None
+    head = []
     projects = []
     in_projects = False
+    section = ""
+    pending = []
     for idx, line in enumerate(lines):
         if FENCE_RE.match(line):
             in_fence = not in_fence
@@ -261,8 +294,11 @@ def analyze(src, slug):
             continue
         hm = HEADING_RE.match(line)
         if hm:
-            if title is None and len(hm.group(1)) == 1:
+            lvl = len(hm.group(1))
+            if title is None and lvl == 1:
                 title = hm.group(2)
+            if lvl <= 2:
+                section = hm.group(2) if lvl == 2 else ""
             in_projects = hm.group(2).strip().lower() == "projects touched"
             status_col = None
             continue
@@ -276,21 +312,29 @@ def analyze(src, slug):
                 total += 1
                 if cm.group(1) in "xX":
                     done += 1
+                else:
+                    pending.append({"section": section, "text": cm.group(2), "status": None})
             elif in_projects and not lm.group(1):
                 projects.append(lm.group(3).strip())
             continue
         if "|" in line:
             if status_col is None and idx + 1 < len(lines) and SEP_RE.match(lines[idx + 1]):
-                cells = [c.lower() for c in split_row(line)]
-                if "status" in cells:
-                    status_col = cells.index("status")
+                head = [c.lower() for c in split_row(line)]
+                if "status" in head:
+                    status_col = head.index("status")
                 continue
             if status_col is not None and not SEP_RE.match(line):
                 cells = split_row(line)
                 if status_col < len(cells):
                     total += 1
-                    if cells[status_col].strip().lower() == "done":
+                    if is_done_status(cells[status_col]):
                         done += 1
+                    else:
+                        pending.append({
+                            "section": section,
+                            "text": row_main_text(head, cells, status_col),
+                            "status": cells[status_col].strip(),
+                        })
         else:
             status_col = None
     return {
@@ -298,8 +342,24 @@ def analyze(src, slug):
         "done": done,
         "total": total,
         "projects": projects,
+        "pending": pending,
         "waiting": "waiting on user" in src.lower(),
     }
+
+
+def row_main_text(head, cells, status_col):
+    if "step" in head and head.index("step") < len(cells) and cells[head.index("step")].strip():
+        return cells[head.index("step")].strip()
+    for k, c in enumerate(cells):
+        if k == status_col or not c.strip():
+            continue
+        if k < len(head) and head[k] in ("#", "no", "no."):
+            continue
+        return c.strip()
+    for k, c in enumerate(cells):
+        if k != status_col and c.strip():
+            return c.strip()
+    return "(untitled)"
 
 
 def fmt_date(slug):
@@ -360,20 +420,116 @@ def card(slug, status):
     return "".join(h)
 
 
+def nav(active):
+    n_open = len(list_dir(TASKS_DIR))
+    n_done = len(list_dir(TASKS_DIR / "done"))
+    items = (
+        ("dashboard", "/", "Dashboard"),
+        ("open", "/open", "Open (%d)" % n_open),
+        ("done", "/done", "Done (%d)" % n_done),
+    )
+    links = "".join(
+        '<a href="%s"%s>%s</a>' % (href, ' class="on" aria-current="page"' if key == active else "", esc(label))
+        for key, href, label in items
+    )
+    return '<nav class="top"><div class="in">%s</div></nav>' % links
+
+
+def empty_or_cards(items, status):
+    if not items:
+        return '<p class="empty">Nothing here.</p>'
+    return "".join(card(s, status) for s in items)
+
+
 def index_page():
     open_t = list_dir(TASKS_DIR)
     done_t = list_dir(TASKS_DIR / "done")
     cols = []
-    for name, items, status in (("Open", open_t, "open"), ("Done", done_t, "done")):
+    for name, items, status, href in (("Open", open_t, "open", "/open"), ("Done", done_t, "done", "/done")):
         c = ["<section><h2>%s (%d)</h2>" % (name, len(items))]
-        if items:
-            c += [card(s, status) for s in items]
-        else:
-            c.append('<p class="empty">Nothing here.</p>')
+        c.append(empty_or_cards(items[:DASH_N], status))
+        if len(items) > DASH_N:
+            c.append('<p class="more"><a href="%s">View all (%d) &rarr;</a></p>' % (href, len(items)))
         c.append("</section>")
         cols.append("".join(c))
-    body = '<header><h1>Tasks</h1></header><main><div class="cols">%s</div></main>' % "".join(cols)
+    body = nav("dashboard") + '<header><h1>Tasks</h1></header><main><div class="cols">%s</div></main>' % "".join(cols)
     return page("Tasks", body, refresh=True)
+
+
+def parse_page(query, pages):
+    try:
+        vals = parse_qs(query).get("page", ["1"])
+        num = int(vals[0].strip()) if vals and len(vals[0].strip()) < 10 else 1
+    except ValueError:
+        num = 1
+    return min(max(num, 1), pages)
+
+
+def pager(base, cur, pages, start, end, total):
+    def link(num, label, cls=""):
+        return '<a class="%s" href="%s?page=%d">%s</a>' % (cls, base, num, label)
+
+    parts = []
+    if cur > 1:
+        parts.append(link(cur - 1, "&larr; Prev"))
+    else:
+        parts.append('<span class="dis">&larr; Prev</span>')
+    for num in range(1, pages + 1):
+        if num == cur:
+            parts.append('<span class="cur" aria-current="page">%d</span>' % num)
+        else:
+            parts.append(link(num, str(num)))
+    if cur < pages:
+        parts.append(link(cur + 1, "Next &rarr;"))
+    else:
+        parts.append('<span class="dis">Next &rarr;</span>')
+    return '<div class="pager">%s</div><p class="range">Showing %d&ndash;%d of %d</p>' % ("".join(parts), start, end, total)
+
+
+def list_page(status, query):
+    name = "Open" if status == "open" else "Done"
+    items = list_dir(TASKS_DIR if status == "open" else TASKS_DIR / "done")
+    total = len(items)
+    pages = max(1, -(-total // PER_PAGE))
+    cur = parse_page(query, pages)
+    chunk = items[(cur - 1) * PER_PAGE:cur * PER_PAGE]
+    h = [nav(status), "<header><h1>%s tasks (%d)</h1></header><main>" % (name, total)]
+    h.append('<div class="list">%s</div>' % empty_or_cards(chunk, status))
+    if total:
+        start = (cur - 1) * PER_PAGE + 1
+        h.append(pager("/" + status, cur, pages, start, start + len(chunk) - 1, total))
+    h.append("</main>")
+    return page("%s tasks" % name, "".join(h), refresh=True)
+
+
+def sidebar(a):
+    pend = a["pending"]
+    h = ['<aside class="side">']
+    if a["total"]:
+        pct = int(100 * a["done"] / a["total"])
+        h.append('<div class="bar"><i style="width:%d%%"></i></div><div class="prog">%d/%d</div>' % (pct, a["done"], a["total"]))
+    if not pend:
+        h.append('<h2 class="allok">All done &#10003;</h2>')
+    else:
+        h.append("<h2>Not done (%d)</h2>" % len(pend))
+        groups = []
+        for it in pend:
+            if not groups or groups[-1][0] != it["section"]:
+                groups.append((it["section"], []))
+            groups[-1][1].append(it)
+        for sec, its in groups:
+            if sec:
+                h.append("<h3>%s</h3>" % inline(sec))
+            h.append('<ul class="nd">')
+            for it in its:
+                tag = ""
+                if it["status"]:
+                    wait = it["status"].lower().startswith("waiting")
+                    tag = ' <span class="tag%s">%s</span>' % (" wait" if wait else "", esc(it["status"]))
+                h.append("<li>%s%s</li>" % (inline(it["text"]), tag))
+            h.append("</ul>")
+    h.append("</aside>")
+    return "".join(h)
 
 
 def task_page(slug):
@@ -384,12 +540,12 @@ def task_page(slug):
     src = read_text(folder / "PLAN.md")
     a = analyze(src or "", slug)
     badge = '<span class="badge%s">%s</span>' % (" done" if status == "done" else "", "Done" if status == "done" else "Open")
-    h = ['<header><a href="/">&larr; All tasks</a><h1>%s %s</h1>' % (esc(a["title"]), badge)]
+    h = [nav(status), "<header><h1>%s %s</h1>" % (esc(a["title"]), badge)]
     h.append('<div class="files">%s &middot; %s</div></header><main>' % (esc(slug), esc(fmt_date(slug))))
     if src is None:
         h.append('<p class="empty">No PLAN.md in this folder.</p>')
     else:
-        h.append('<div class="plan">%s</div>' % render_md(src))
+        h.append('<div class="tv">%s<div class="plan">%s</div></div>' % (sidebar(a), render_md(src)))
     try:
         others = sorted(p.name for p in folder.iterdir() if p.name != "PLAN.md")
     except OSError:
@@ -415,16 +571,21 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(data)
 
     def handle_req(self, head):
-        path = unquote(urlsplit(self.path).path)
+        parts = urlsplit(self.path)
+        path = unquote(parts.path)
+        if len(path) > 1 and path.endswith("/") and not path.startswith("/task/"):
+            path = path.rstrip("/")
         if path == "/healthz":
             return self.send(200, "ok", "text/plain; charset=utf-8", head)
         if path == "/":
             return self.send(200, index_page(), head=head)
+        if path in ("/open", "/done"):
+            return self.send(200, list_page(path[1:], parts.query), head=head)
         if path.startswith("/task/"):
             out = task_page(path[len("/task/"):])
             if out is not None:
                 return self.send(200, out, head=head)
-        self.send(404, page("Not found", '<main><h1>404</h1><p><a href="/">Back</a></p></main>'), head=head)
+        self.send(404, page("Not found", nav(None) + '<main><h1>404</h1><p><a href="/">Back</a></p></main>'), head=head)
 
     def do_GET(self):
         self.handle_req(False)

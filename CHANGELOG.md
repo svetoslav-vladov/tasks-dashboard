@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-11-24
+- Top menu on every page (Dashboard, Open, Done with counts).
+- Dashboard shows the 10 newest per column with "View all" links; new paginated `/open` and `/done` lists (20 per page, `?page=N`).
+- Task view: sticky "Not done" sidebar (unchecked items and non-done table rows with status tags) next to the plan, with progress bar.
+- A table status starting with "done" now counts as done in progress counts.
+
 ## 0.1.1 - 2026-11-24
 - Listen on port 80 inside the container (gateway uses http://tasks-dashboard:80); README shows the gateway backend instead of exec tests.
 
