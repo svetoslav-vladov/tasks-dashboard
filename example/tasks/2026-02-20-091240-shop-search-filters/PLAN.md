@@ -1,6 +1,10 @@
 # Shop: product search filters
 Model: Sonnet 5.5 (claude-sonnet-5-5)
 
+Type: feature
+
+Mode: autonomous (confirmed 2026-02-20)
+
 Projects touched:
 
 - acme-shop
