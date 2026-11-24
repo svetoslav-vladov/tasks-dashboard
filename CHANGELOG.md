@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1 - 2026-11-24
+- Calmer hero: header is only the Latest open badge + date, larger title; projects and model as one muted line; not-done items as a quiet two-column dot list (max 4); waiting note moved to the progress panel; no pills or chips in the hero.
+
 ## 0.6.0 - 2026-11-24
 - Plan fields: `Model:` and `Session name:` lines are parsed and shown as violet (model) and teal (session) pills: field strip on the task page, model pill in the hero, Model column in task tables (session under the title in done tables), session name in Recently done.
 

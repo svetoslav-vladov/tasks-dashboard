@@ -22,30 +22,36 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header,main{max-width:1100px;margin:0 auto;padding:0 16px}
 header{padding-top:20px;padding-bottom:4px}
 h1{font-size:1.5rem;margin:.2em 0}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) 170px;background:linear-gradient(135deg,var(--accentbg),var(--card) 55%);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;margin:12px 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
-.hero .hm{padding:12px 18px;min-width:0}
-.hero.empty-h{grid-template-columns:1fr;border-top-color:var(--ok);background:var(--card)}
-.hero.empty-h .lbl{background:var(--ok)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 170px;background:linear-gradient(135deg,var(--accentbg),var(--card) 55%);border:1px solid var(--line);border-radius:10px;margin:12px 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.hero .hm{padding:14px 20px;min-width:0}
+.hero.empty-h{grid-template-columns:1fr;background:var(--card)}
 .hero.empty-h p.last{margin:0;font-size:.88rem;color:var(--muted)}
-.hero .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hero.empty-h .lbl{background:var(--ok)}
+.hero .top{display:flex;align-items:center;gap:10px}
 .hero .lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--bg);background:var(--accent);padding:2px 8px;border-radius:4px}
-.hero .d{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
-.hero .top .badge{margin-left:0}
-.hero h2{font-size:1.3rem;line-height:1.25;margin:.35em 0 .35em;font-weight:650}
+.hero .d{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.hero .mdl{color:var(--model)}
+.hero .mdl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--model);margin-right:5px;vertical-align:1px}
+.hero h2{font-size:1.55rem;line-height:1.2;margin:.3em 0 .2em;font-weight:700;letter-spacing:-.01em}
 .hero h2 a{color:var(--fg)}
 .hero h2 a:hover{color:var(--accent);text-decoration:none}
-.hero .meta{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-block;font-size:.78rem;padding:1px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
-.hero ul.nd{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.hero ul.nd li{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:2px 8px;font-size:.8rem}
-.hero ul.nd li.more{background:none;border-left:0;color:var(--muted)}
-.hero .hs{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:12px 18px;border-left:1px solid var(--line);color:var(--fg);background:var(--card)}
+.hero .prj{font-size:.82rem;color:var(--muted)}
+.hero .nx{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.hero .nx ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px}
+.hero .nx li{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .nx li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--line);margin-right:7px;vertical-align:1px}
+.hero .nx li.w::before{background:var(--warn)}
+.hero .nx li .s{color:var(--muted);font-size:.78rem}
+.hero .nx .more{font-size:.78rem;color:var(--muted);margin:4px 0 0}
+.hero .hs{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:14px 18px;border-left:1px solid var(--line);color:var(--fg);background:var(--card)}
 .hero .hs:hover{background:var(--accentbg);text-decoration:none}
-.hero .pct{font-size:1.9rem;font-weight:700;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.hero .wt{font-size:.75rem;font-weight:600;color:var(--warn)}
+.hero .pct{font-size:1.9rem;font-weight:700;line-height:1;color:var(--fg);font-variant-numeric:tabular-nums}
 .hero .pf{font-size:.78rem;color:var(--muted)}
 .hero .hs .bar{display:block;width:100%;height:6px;margin:4px 0 6px}
 .hero .go{font-size:.85rem;font-weight:600;color:var(--accent)}
-@media (max-width:600px){.hero{grid-template-columns:1fr}.hero .hs{border-left:0;border-top:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px}.hero .hs .bar{flex:1 1 100px;width:auto;margin:0}}
+@media (max-width:600px){.hero{grid-template-columns:1fr}.hero .hs{border-left:0;border-top:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px}.hero .hs .bar{flex:1 1 100px;width:auto;margin:0}.hero .nx ul{grid-template-columns:1fr}}
+.chip{display:inline-block;font-size:.78rem;padding:1px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
 .dash>aside{margin-top:12px}
@@ -507,34 +513,35 @@ def hero(slug, last_done=None):
         h.append("<h2>No open tasks</h2>")
         if last_done:
             d = load(last_done, "done")
-            h.append('<p class="last">Last finished: <a href="/task/%s">%s</a> <span class="d">%s</span></p>'
+            h.append('<p class="last">Last finished: <a href="/task/%s">%s</a> &middot; %s</p>'
                      % (esc(last_done), esc(d["title"]), esc(fmt_date(last_done))))
         h.append("</div></section>")
         return "".join(h)
     a = load(slug, "open")
     url = "/task/%s" % esc(slug)
-    h = ['<section class="hero"><div class="hm">']
-    h.append('<div class="top"><span class="lbl">Latest open</span><span class="d">%s</span>' % esc(fmt_date(slug)))
-    h.append(fields_html(a))
-    if a["waiting"]:
-        h.append('<span class="badge wait">waiting on user</span>')
-    h.append("</div>")
+    h = ['<section class="hero"><div class="hm"><div class="top"><span class="lbl">Latest open</span><span class="d">%s</span></div>'
+         % esc(fmt_date(slug))]
     h.append('<h2><a href="%s">%s</a></h2>' % (url, esc(a["title"])))
-    if a["projects"]:
-        h.append('<div class="meta">%s</div>' % "".join('<span class="chip">%s</span>' % inline(p) for p in a["projects"]))
+    sub = [inline(p) for p in a["projects"]]
+    if a["model"]:
+        sub.append('<span class="mdl" title="Model: %s">%s</span>' % (esc(a["model"]), esc(a["model"])))
+    if sub:
+        h.append('<div class="prj">%s</div>' % " &middot; ".join(sub))
     pend = a["pending"]
     if pend:
-        h.append('<ul class="nd">')
-        for it in pend[:5]:
-            tag = ""
-            if it["status"]:
-                wait = it["status"].lower().startswith("waiting")
-                tag = ' <span class="tag%s">%s</span>' % (" wait" if wait else "", esc(it["status"]))
-            h.append("<li>%s%s</li>" % (inline(it["text"]), tag))
-        if len(pend) > 5:
-            h.append('<li class="more">+ %d more</li>' % (len(pend) - 5))
+        h.append('<div class="nx"><ul>')
+        for it in pend[:4]:
+            st = it["status"] or ""
+            cls = ' class="w"' if st.lower().startswith("waiting") else ""
+            s = ' <span class="s">&middot; %s</span>' % esc(st) if st else ""
+            h.append("<li%s>%s%s</li>" % (cls, inline(it["text"]), s))
         h.append("</ul>")
+        if len(pend) > 4:
+            h.append('<p class="more">+ %d more not done</p>' % (len(pend) - 4))
+        h.append("</div>")
     h.append('</div><a class="hs" href="%s">' % url)
+    if a["waiting"]:
+        h.append('<span class="wt">Waiting on user</span>')
     if a["total"]:
         pct = int(100 * a["done"] / a["total"])
         h.append('<span class="pct">%d%%</span><span class="pf">%d of %d done</span>' % (pct, a["done"], a["total"]))
@@ -543,7 +550,6 @@ def hero(slug, last_done=None):
         h.append('<span class="pf">No steps tracked</span>')
     h.append('<span class="go">Open task &rarr;</span></a></section>')
     return "".join(h)
-
 
 def task_table(slugs, status):
     h = ['<table class="ot"><thead><tr><th>Task</th><th>Model</th><th>Date</th><th>Progress</th><th></th></tr></thead><tbody>']
