@@ -117,6 +117,11 @@ nav.top a.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:6
 .fld span.v{padding:2px 8px;font-weight:500;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fld.model{color:var(--model);background:var(--modelbg)}
 .fld.sess{color:var(--sess);background:var(--sessbg)}
+.fld.typ{color:var(--fg);background:var(--code)}
+.fld.mode{color:var(--muted);background:var(--code)}
+.fld.mode.auto{color:var(--warn);background:var(--warnbg)}
+.hero .tm .fld{margin-right:4px}
+@media (max-width:600px){table.ot .tm{display:none}}
 .fld.lg{font-size:.9rem;border-radius:8px}
 .fld.lg b{padding:4px 10px}
 .fld.lg span.v{padding:4px 12px;max-width:520px}
@@ -190,6 +195,8 @@ FENCE_RE = re.compile(r"^\s*```")
 CB_RE = re.compile(r"^\[([ xX])\]\s+(.*)$")
 MODEL_RE = re.compile(r"^\s*Model\s*:\s*(.+)$", re.I)
 SESSION_RE = re.compile(r"^\s*Session(?:\s+name)?\s*:\s*(.+)$", re.I)
+TYPE_RE = re.compile(r"^\s*Type\s*:\s*(.+)$", re.I)
+MODE_RE = re.compile(r"^\s*Mode\s*:\s*(.+)$", re.I)
 
 
 def split_row(line):
@@ -349,6 +356,8 @@ def analyze(src, slug):
     pending = []
     model = None
     session = None
+    ttype = None
+    mode = None
     for idx, line in enumerate(lines):
         if FENCE_RE.match(line):
             in_fence = not in_fence
@@ -373,6 +382,14 @@ def analyze(src, slug):
             sm = SESSION_RE.match(line) if session is None else None
             if sm:
                 session = sm.group(1).strip()[:300]
+                continue
+            tm = TYPE_RE.match(line) if ttype is None else None
+            if tm:
+                ttype = tm.group(1).strip()[:300]
+                continue
+            om = MODE_RE.match(line) if mode is None else None
+            if om:
+                mode = om.group(1).strip()[:300]
                 continue
         if line.strip().lower().startswith("projects:") and not projects:
             projects = [p.strip() for p in line.split(":", 1)[1].split(",") if p.strip()]
@@ -417,6 +434,8 @@ def analyze(src, slug):
         "pending": pending,
         "model": model or None,
         "session": session or None,
+        "type": ttype or None,
+        "mode": mode or None,
         "waiting": "waiting on user" in src.lower(),
     }
 
@@ -509,16 +528,25 @@ def nav(active):
 FIELDS = {
     "model": ("model", "Model"),
     "session": ("sess", "Session name"),
+    "type": ("typ", "Type"),
+    "mode": ("mode", "Mode"),
 }
 
 
 def field_pill(which, value, extra=""):
     cls, label = FIELDS[which]
+    full = value
+    if which in ("type", "mode"):
+        value = value.lower()
+        if which == "mode":
+            value = (value.split() or [value])[0]
+            if value == "autonomous":
+                extra = " auto" + extra
     if which == "session":
         return '<button type="button" class="fld %s%s copy" data-copy="%s" title="%s"><b>%s</b><span class="v">%s</span></button>' % (
             cls, extra, esc(value), esc(label + ": " + value + " (click to copy)"), esc(label if extra != " sm" else label.split()[0]), esc(value))
     return '<span class="fld %s%s" title="%s"><b>%s</b><span class="v">%s</span></span>' % (
-        cls, extra, esc(label + ": " + value), esc(label if extra != " sm" else label.split()[0]), esc(value))
+        cls, extra, esc(label + ": " + full), esc(label if extra != " sm" else label.split()[0]), esc(value))
 
 
 def fields_html(a, which=("model", "session"), extra=""):
@@ -546,6 +574,9 @@ def hero(slug, last_done=None):
     sub = [inline(p) for p in a["projects"]]
     if a["model"]:
         sub.append('<span class="mdl" title="Model: %s">%s</span>' % (esc(a["model"]), esc(a["model"])))
+    tm = fields_html(a, ("type", "mode"), " sm")
+    if tm:
+        sub.append('<span class="tm">%s</span>' % tm)
     if sub:
         h.append('<div class="prj">%s</div>' % " &middot; ".join(sub))
     pend = a["pending"]
@@ -574,7 +605,7 @@ def hero(slug, last_done=None):
 
 def task_table(slugs, status):
     done = status == "done"
-    h = ['<table class="ot"><thead><tr><th>Task</th><th>Model</th>%s<th>Date</th><th>Progress</th><th></th></tr></thead><tbody>' % ("<th>Session</th>" if done else "")]
+    h = ['<table class="ot"><thead><tr><th>Task</th><th>Model</th><th class="tm">Type</th><th class="tm">Mode</th>%s<th>Date</th><th>Progress</th><th></th></tr></thead><tbody>' % ("<th>Session</th>" if done else "")]
     for slug in slugs:
         a = load(slug, status)
         if a["total"]:
@@ -587,6 +618,8 @@ def task_table(slugs, status):
         if done:
             sess = "<td>%s</td>" % (field_pill("session", a["session"], " sm") if a["session"] else '<span class="dim">&ndash;</span>')
         mdl = field_pill("model", a["model"], " sm") if a["model"] else '<span class="dim">&ndash;</span>'
+        for w in ("type", "mode"):
+            mdl += '</td><td class="tm">' + (field_pill(w, a[w], " sm") if a[w] else '<span class="dim">&ndash;</span>')
         h.append(
             '<tr><td><a href="/task/%s">%s</a></td><td>%s</td>%s<td class="dt">%s</td><td class="pg">%s</td><td class="st">%s</td></tr>'
             % (esc(slug), esc(a["title"]), mdl, sess, esc(fmt_date(slug)), prog, badge)
@@ -722,6 +755,9 @@ def task_page(slug):
         strip.append(field_pill("session", a["session"], " lg"))
     elif status == "done":
         strip.append('<span class="fld none lg"><b>Session name</b><span class="v">not set</span></span>')
+    for w in ("type", "mode"):
+        if a[w]:
+            strip.append(field_pill(w, a[w], " lg"))
     h.append('<div class="fields">%s</div></header><main>' % "".join(strip))
     if src is None:
         h.append('<p class="empty">No PLAN.md in this folder.</p>')
