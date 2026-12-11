@@ -1,5 +1,5 @@
 # Shop: product search filters
-Model: Sonnet 5.5 (claude-sonnet-5-5)
+Model: Opus 5.5 (claude-opus-5-5)
 
 Type: feature
 

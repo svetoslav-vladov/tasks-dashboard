@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 - 2026-12-11
+- README: new "Modes" section explaining where interactive, normal and autonomous come from (orchestrator workflow) and that the dashboard only shows them as labels; notes that `Roadmap:`, `Claimed:` and `Started:`/`Finished:` lines are not parsed.
+- Autonomous example plan uses Opus as orchestrator model.
+
 ## 0.9.0 - 2026-11-24
 - Dashboard table width fix: compact table that no longer overflows the page.
 - Table cells show the value only (no field label), model names are shortened (`Sonnet 5.5` instead of the full id), columns are separated.

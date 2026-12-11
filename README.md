@@ -43,6 +43,16 @@ Set `TASKS_DIR` in `.env` to your tasks folder, then run `docker compose up -d -
 - **Not done**: unchecked items and table rows whose status is not done, grouped by `##` section.
 - **Waiting on user**: open tasks whose plan contains the text "waiting on user" get a waiting badge, so open questions for the user stand out.
 
+### Modes
+
+For the dashboard, Type and Mode are just labels: it shows them and does not act on them. Mode comes from the workflow these plans are written for, where a Claude Code main session (the orchestrator) plans the work, hands steps to subagents, reviews their results and commits. The user picks the mode when a chat becomes a task, and the plan records it:
+
+- **interactive** (default): the main session runs as orchestrator, normally on Opus, and delegates reading, research and implementation to subagents. The user stays in the loop and answers questions as the task goes.
+- **normal**: the user also stays in the loop, but it is a plain Claude session with no subagents, on any model. It reads, edits, updates the plan and commits on its own.
+- **autonomous (confirmed YYYY-MM-DD)**: only on the user's explicit request, and only for a complete plan: every step has an ID (`w<wave>.<step>`), a full brief and its own subtask folder, and the decisions are answered in advance. A fresh orchestrator session runs the plan without the user, starting each step as a background child session in its own git worktree (see Subtasks). It reviews and merges one wave before starting the next. The date records when the user confirmed it.
+
+Other header lines from that workflow, such as `Roadmap:`, `Claimed:` (a session is running the task) and `Started:`/`Finished:` on subtasks, are not read as fields. They show only as text on the task page.
+
 ### Subtasks
 
 A task can be split into subtasks, each its own folder with its own `PLAN.md`. Name a subtask `<parent folder>__<step>-<slug>`, for example `2026-02-20-101500-my-task__w1.1-parser`. It belongs to the task folder with exactly the name before `__`, whether that parent is open or done.
