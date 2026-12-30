@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 TASKS_DIR = Path(os.environ.get("TASKS_DIR_IN", "/tasks"))
 PORT = int(os.environ.get("APP_PORT", "80"))
@@ -180,7 +180,44 @@ def safe_url(u):
     return u
 
 
-def inline(text):
+def is_md_name(name):
+    if name.startswith(".") or not name.lower().endswith(".md") or any(c in name for c in "/\\\0"):
+        return False
+    try:
+        name.encode("utf-8")
+    except UnicodeError:
+        return False
+    return True
+
+
+def md_file(folder, name):
+    # path of a servable .md file sitting directly in the task folder, else None
+    if not is_md_name(name):
+        return None
+    p = folder / name
+    try:
+        if p.is_file() and p.resolve().parent == folder.resolve():
+            return p
+    except (OSError, ValueError, RuntimeError):
+        pass
+    return None
+
+
+def task_url(url, slug):
+    # relative link to a .md file of the task -> dashboard URL, anything else unchanged
+    path, sep, frag = url.partition("#")
+    if path.startswith("./"):
+        path = path[2:]
+    if ":" in path or "/" in path:
+        return url
+    name = unquote(path)
+    if not is_md_name(name):
+        return url
+    tail = "" if name == "PLAN.md" else "/" + quote(name)
+    return "/task/%s%s%s%s" % (quote(slug), tail, sep, frag)
+
+
+def inline(text, slug=None):
     stash = []
 
     def keep(s):
@@ -195,6 +232,8 @@ def inline(text):
         label = m.group(1)
         if url is None:
             return label
+        if slug:
+            url = task_url(url, slug)
         return keep('<a href="%s" rel="noopener noreferrer">%s</a>' % (esc(url), label))
 
     text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
@@ -235,15 +274,15 @@ def is_block_start(lines, i):
     return False
 
 
-def render_item(text):
+def render_item(text, slug=None):
     m = CB_RE.match(text)
     if m:
         chk = " checked" if m.group(1) in "xX" else ""
-        return '<li class="cb"><input type="checkbox" disabled%s> %s' % (chk, inline(m.group(2)))
-    return "<li>" + inline(text)
+        return '<li class="cb"><input type="checkbox" disabled%s> %s' % (chk, inline(m.group(2), slug))
+    return "<li>" + inline(text, slug)
 
 
-def render_list(items):
+def render_list(items, slug=None):
     out = []
     base = items[0][0]
     tag = "ol" if items[0][1] else "ul"
@@ -257,7 +296,7 @@ def render_list(items):
             stag = "ol" if sub[0][1] else "ul"
             out.append("<%s>" % stag)
             for _, _, t in sub:
-                out.append(render_item(t) + "</li>")
+                out.append(render_item(t, slug) + "</li>")
             out.append("</%s>" % stag)
             sub = []
 
@@ -268,7 +307,7 @@ def render_list(items):
         flush_sub()
         if open_li:
             out.append("</li>")
-        out.append(render_item(text))
+        out.append(render_item(text, slug))
         open_li = True
     flush_sub()
     if open_li:
@@ -277,7 +316,7 @@ def render_list(items):
     return "\n".join(out)
 
 
-def render_md(src):
+def render_md(src, slug=None):
     lines = src.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     out = []
     i = 0
@@ -299,7 +338,7 @@ def render_md(src):
         m = HEADING_RE.match(line)
         if m:
             lvl = len(m.group(1))
-            out.append("<h%d>%s</h%d>" % (lvl, inline(m.group(2)), lvl))
+            out.append("<h%d>%s</h%d>" % (lvl, inline(m.group(2), slug), lvl))
             i += 1
             continue
         if HR_RE.match(line):
@@ -314,12 +353,12 @@ def render_md(src):
                 rows.append(split_row(lines[i]))
                 i += 1
             t = ["<table><thead><tr>"]
-            t += ["<th>%s</th>" % inline(c) for c in head]
+            t += ["<th>%s</th>" % inline(c, slug) for c in head]
             t.append("</tr></thead><tbody>")
             for r in rows:
                 t.append("<tr>")
                 for k in range(len(head)):
-                    t.append("<td>%s</td>" % inline(r[k] if k < len(r) else ""))
+                    t.append("<td>%s</td>" % inline(r[k] if k < len(r) else "", slug))
                 t.append("</tr>")
             t.append("</tbody></table>")
             out.append("".join(t))
@@ -346,14 +385,14 @@ def render_md(src):
                     i += 1
                 else:
                     break
-            out.append(render_list([tuple(x) for x in items]))
+            out.append(render_list([tuple(x) for x in items], slug))
             continue
         buf = [line.strip()]
         i += 1
         while i < n and lines[i].strip() and not is_block_start(lines, i):
             buf.append(lines[i].strip())
             i += 1
-        out.append("<p>%s</p>" % inline(" ".join(buf)))
+        out.append("<p>%s</p>" % inline(" ".join(buf), slug))
     return "\n".join(out)
 
 
@@ -663,7 +702,7 @@ def hero(slug, last_done=None, subs=None):
     url = "/task/%s" % esc(slug)
     h = ['<section class="hero"><div class="hc"><h2><a href="%s">%s</a></h2>' % (url, esc(a["title"]))]
     h.append('<span class="lbl">Latest open</span><span class="d">%s</span></div><div class="hm">' % esc(fmt_date(slug)))
-    sub = [inline(p) for p in a["projects"]]
+    sub = [inline(p, slug) for p in a["projects"]]
     if a["model"]:
         sub.append('<span class="mdl" title="Model: %s">%s</span>' % (esc(a["model"]), esc(a["model"])))
     tm = fields_html(a, ("type", "mode"), " sm")
@@ -678,7 +717,7 @@ def hero(slug, last_done=None, subs=None):
             st = it["status"] or ""
             cls = ' class="w"' if st.lower().startswith("waiting") else ""
             s = ' <span class="s">&middot; %s</span>' % esc(st) if st else ""
-            h.append("<li%s>%s%s</li>" % (cls, inline(it["text"]), s))
+            h.append("<li%s>%s%s</li>" % (cls, inline(it["text"], slug), s))
         h.append("</ul>")
         if len(pend) > 4:
             h.append('<p class="more">+ %d more not done</p>' % (len(pend) - 4))
@@ -819,7 +858,7 @@ def list_page(status, query):
     return page("%s tasks" % name, "".join(h), refresh=True)
 
 
-def sidebar(a):
+def sidebar(a, slug=None):
     pend = a["pending"]
     h = ['<aside class="side">']
     if a["total"]:
@@ -836,17 +875,23 @@ def sidebar(a):
             groups[-1][1].append(it)
         for sec, its in groups:
             if sec:
-                h.append("<h3>%s</h3>" % inline(sec))
+                h.append("<h3>%s</h3>" % inline(sec, slug))
             h.append('<ul class="nd">')
             for it in its:
                 tag = ""
                 if it["status"]:
                     wait = it["status"].lower().startswith("waiting")
                     tag = ' <span class="tag%s">%s</span>' % (" wait" if wait else "", esc(it["status"]))
-                h.append("<li>%s%s</li>" % (inline(it["text"]), tag))
+                h.append("<li>%s%s</li>" % (inline(it["text"], slug), tag))
             h.append("</ul>")
     h.append("</aside>")
     return "".join(h)
+
+
+def other_item(slug, folder, name):
+    if not md_file(folder, name):
+        return esc(name)
+    return '<a href="/task/%s/%s">%s</a>' % (esc(slug), quote(name), esc(name))
 
 
 def task_page(slug):
@@ -877,15 +922,32 @@ def task_page(slug):
     if src is None:
         h.append('<p class="empty">No PLAN.md in this folder.</p>')
     else:
-        h.append('<div class="tv">%s<div class="plan">%s</div></div>' % (sidebar(a), render_md(src)))
+        h.append('<div class="tv">%s<div class="plan">%s</div></div>' % (sidebar(a, slug), render_md(src, slug)))
     try:
         others = sorted(p.name for p in folder.iterdir() if p.name != "PLAN.md")
     except OSError:
         others = []
     if others:
-        h.append('<div class="files"><strong>Other files</strong><ul>%s</ul></div>' % "".join("<li>%s</li>" % esc(n) for n in others))
+        h.append('<div class="files"><strong>Other files</strong><ul>%s</ul></div>' % "".join("<li>%s</li>" % other_item(slug, folder, n) for n in others))
     h.append("</main>")
     return page(a["title"], "".join(h))
+
+
+def file_page(slug, name):
+    found = find_task(slug)
+    if not found:
+        return None
+    status, folder = found
+    path = md_file(folder, name)
+    src = read_text(path) if path else None
+    if src is None:
+        return None
+    title = analyze(src, name)["title"]
+    h = [nav(status), "<header><h1>%s</h1>" % esc(title)]
+    h.append('<div class="subof"><a href="/task/%s">&larr; %s</a></div>' % (esc(slug), esc(load(slug, status)["title"])))
+    h.append('<div class="files">%s &middot; %s</div></header><main>' % (esc(slug), esc(name)))
+    h.append('<div class="plan">%s</div></main>' % render_md(src, slug))
+    return page(title, "".join(h))
 
 
 def about_page():
@@ -938,7 +1000,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/open", "/done"):
             return self.send(200, list_page(path[1:], parts.query), head=head)
         if path.startswith("/task/"):
-            out = task_page(path[len("/task/"):])
+            slug, sep, name = path[len("/task/"):].partition("/")
+            out = file_page(slug, name) if sep and name != "PLAN.md" else task_page(slug)
             if out is not None:
                 return self.send(200, out, head=head)
         self.send(404, page("Not found", nav(None) + '<main><h1>404</h1><p><a href="/">Back</a></p></main>'), head=head)

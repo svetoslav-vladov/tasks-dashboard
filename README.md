@@ -62,7 +62,7 @@ A task can be split into subtasks, each its own folder with its own `PLAN.md`. N
 - **Pages**: the parent's page has a Subtasks section; a subtask's page links back with "Subtask of ...".
 - **Orphans**: a subtask whose parent folder does not exist is shown as a normal row with an `orphan` badge.
 
-The built-in Markdown renderer supports headings, paragraphs, lists (one nesting level), checkboxes, tables, fenced code, inline code, bold, italic, links (http/https/relative only) and horizontal rules. All file content is HTML-escaped.
+The built-in Markdown renderer supports headings, paragraphs, lists (one nesting level), checkboxes, tables, fenced code, inline code, bold, italic, links (http/https/relative only) and horizontal rules. A relative link to a `.md` file in the same task folder (`NOTES.md`, `./NOTES.md`) opens it in the dashboard. All file content is HTML-escaped.
 
 ## Configuration
 
@@ -95,7 +95,8 @@ Then use http://localhost:8080. If you use your own proxy, point it at `tasks-da
 |---|---|
 | `/` | Dashboard: latest open task as hero, other open tasks as a table (max 9), recently done list (5) |
 | `/open`, `/done` | All open / done tasks as a table, 20 per page, `?page=N`; the done list has a Session column (click a session name to copy it) |
-| `/task/<slug>` | Rendered `PLAN.md`, "Not done" sidebar with progress, other files in the folder |
+| `/task/<slug>` | Rendered `PLAN.md`, "Not done" sidebar with progress, other files in the folder (`.md` files are links) |
+| `/task/<slug>/<file>.md` | Another `.md` file of the task folder, rendered (no subfolders or hidden files) |
 | `/about` | About page |
 | `/healthz` | Health check, returns `ok` (also used by the image `HEALTHCHECK`) |
 
