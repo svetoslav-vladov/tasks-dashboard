@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 - 2026-12-30
+- Relative links in a PLAN.md to another `.md` file in the same task folder open it at `/task/<slug>/<file>.md` instead of returning 404; links in that file work the same way.
+- "Other files" on the task page links the `.md` files.
+
 ## 0.9.1 - 2026-12-11
 - README: new "Modes" section explaining where interactive, normal and autonomous come from (orchestrator workflow) and that the dashboard only shows them as labels; notes that `Roadmap:`, `Claimed:` and `Started:`/`Finished:` lines are not parsed.
 - Autonomous example plan uses Opus as orchestrator model.
